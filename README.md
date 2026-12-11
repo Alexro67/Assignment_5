@@ -9,7 +9,7 @@ For a system governed by a linear equation **A(x) p = q**, the sensitivities of 
 - direct differentiation needs one extra linear solve per **design variable**;
 - the adjoint method needs one extra linear solve per **response**.
 
-So: count first, then choose. The page aims to get this across to a classmate who missed the lecture in about two minutes, using our own example network.
+So: count first, then choose. On the page you click pipes to make them design variables and junctions to make their pressures responses. The page computes every sensitivity both ways, counts the linear solves each method actually runs, highlights the cheaper one, and shows that the two sets of derivatives agree. The page aims to get this across to a classmate who missed the lecture in about two minutes, using our own example network.
 
 ## Link
 

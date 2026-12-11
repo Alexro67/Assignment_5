@@ -24,3 +24,7 @@ All prompts we gave the AI tool while making this page, word for word and in ord
 ## Prompt 2
 
 > Now build the first version of the page as a single index.html with plain HTML, CSS and JavaScript (no libraries). Use our own small pipe network: 6 junctions and 8 pipes, a unit flow entering at junction 1, junction 6 as the outlet with p = 0. Draw it as an SVG where pipe thickness shows its conductance x_e, and add one slider per pipe. Every time a slider moves, solve A(x) p = q (A(x) = sum of x_e times the matrix of pipe e) and show the pressure at each junction. Commit and push.
+
+## Prompt 3
+
+> Add the core of the page. The reader chooses which pipes are design variables (click a pipe or tick a checkbox) and which junction pressures are responses (click a junction). Compute the sensitivities dp_k/dx_e by both methods: direct (solve A dp/dx_e = -A_e p once per design variable) and adjoint (solve A^T lambda = -c once per response, then lambda^T A_e p). Count the linear solves each method actually performs and show the two counts side by side, highlighting the cheaper one (and showing a tie as a tie). Show the sensitivities in a table and state that both methods agree, with the largest difference. Commit and push.

@@ -10,8 +10,12 @@
     --ink: #1f2328;
     --muted: #5f6670;
     --line: #d9d6cf;
-    --pipe: #2f6f8f;
-    --accent: #c2571a;
+    --pipe: #8fa9b6;
+    --pipe-dark: #2f6f8f;
+    --design: #c2571a;
+    --resp: #6b3fa0;
+    --good: #2e7d4f;
+    --good-bg: #e8f4ec;
     --card: #ffffff;
   }
   * { box-sizing: border-box; }
@@ -23,7 +27,7 @@
   }
   main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
   h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 6px; }
-  .lead { color: var(--muted); margin: 0 0 28px; max-width: 60ch; }
+  .lead { color: var(--muted); margin: 0 0 28px; max-width: 64ch; }
   h2 { font-size: 1.2rem; margin: 0 0 10px; }
   .math { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-style: italic; white-space: nowrap; }
   .card {
@@ -36,20 +40,45 @@
   .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
   @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
 
+  /* network */
   svg { width: 100%; height: auto; display: block; }
-  .pipe { stroke: var(--pipe); stroke-linecap: round; transition: stroke-width 80ms linear; }
-  .pipe-label { font-size: 13px; fill: var(--muted); }
-  .node { stroke: var(--ink); stroke-width: 1.5; }
+  .pipe { stroke: var(--pipe); stroke-linecap: round; transition: stroke-width 80ms linear; pointer-events: none; }
+  .pipe.design { stroke: var(--design); }
+  .pipe-hit { stroke: transparent; stroke-width: 22; stroke-linecap: round; cursor: pointer; }
+  .pipe-hit:hover + .pipe, .pipe-hit:focus + .pipe { stroke: var(--pipe-dark); }
+  .pipe-hit:hover + .pipe.design, .pipe-hit:focus + .pipe.design { stroke: #9a4212; }
+  .pipe-hit:focus, .node-hit:focus { outline: none; }
+  .pipe-label { font-size: 13px; fill: var(--muted); pointer-events: none; }
+  .pipe-label.design { fill: var(--design); font-weight: 600; }
+  .node { stroke: var(--ink); stroke-width: 1.5; pointer-events: none; }
+  .ring { fill: none; stroke: var(--resp); stroke-width: 4; pointer-events: none; opacity: 0; }
+  .ring.on { opacity: 1; }
+  .node-hit { fill: transparent; cursor: pointer; }
+  .node-hit.fixed { cursor: not-allowed; }
+  .node-hit:hover ~ .ring, .node-hit:focus ~ .ring { opacity: .45; }
+  .node-hit:hover ~ .ring.on, .node-hit:focus ~ .ring.on { opacity: 1; }
+  .node-hit.fixed:hover ~ .ring { opacity: 0; }
   .node-id { font-size: 14px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-  .node-p { font-size: 13px; text-anchor: middle; fill: var(--ink); font-variant-numeric: tabular-nums; }
-  .flow-arrow { stroke: var(--accent); stroke-width: 2.5; fill: none; }
-  .flow-text { font-size: 13px; fill: var(--accent); }
+  .node-p { font-size: 13px; text-anchor: middle; fill: var(--ink); font-variant-numeric: tabular-nums; pointer-events: none; }
+  .flow-arrow { stroke: var(--ink); stroke-width: 2; fill: none; }
+  .flow-text { font-size: 13px; fill: var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .key { display: inline-block; width: 22px; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+  .key.ring-key { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--resp); background: transparent; }
 
-  .sliders { display: grid; grid-template-columns: auto 1fr 3.2em; gap: 6px 12px; align-items: center; }
+  /* sliders */
+  .sliders { display: grid; grid-template-columns: auto auto 1fr 3.2em; gap: 6px 10px; align-items: center; }
   .sliders label { font-size: 14px; white-space: nowrap; }
   .sliders label small { color: var(--muted); }
   .sliders output { font-variant-numeric: tabular-nums; text-align: right; font-size: 14px; }
-  input[type=range] { width: 100%; accent-color: var(--pipe); }
+  .sliders .head { font-size: 12px; color: var(--muted); }
+  input[type=range] { width: 100%; accent-color: var(--pipe-dark); }
+  input[type=checkbox] { accent-color: var(--design); width: 16px; height: 16px; margin: 0; }
+  .resp-boxes { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; margin-top: 4px; }
+  .resp-boxes input { accent-color: var(--resp); }
+  .resp-boxes label { display: inline-flex; align-items: center; gap: 5px; }
+  .resp-boxes label.disabled { color: var(--muted); }
+  h3 { font-size: 0.95rem; margin: 16px 0 6px; }
   button {
     margin-top: 12px; font: inherit; font-size: 14px;
     padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line);
@@ -57,12 +86,40 @@
   }
   button:hover { border-color: var(--muted); }
 
+  /* solve counts */
+  .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 560px) { .counts { grid-template-columns: 1fr; } }
+  .count {
+    border: 2px solid var(--line); border-radius: 10px; padding: 14px 16px; position: relative;
+  }
+  .count.win { border-color: var(--good); background: var(--good-bg); }
+  .count.tie { border-color: var(--muted); }
+  .count h3 { margin: 0 0 2px; font-size: 1rem; }
+  .count .num { font-size: 2.6rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .count .num small { font-size: 1rem; font-weight: 500; color: var(--muted); margin-left: 4px; }
+  .count .rule { font-size: 14px; color: var(--muted); margin: 4px 0 0; }
+  .badge {
+    position: absolute; top: 12px; right: 12px; font-size: 12px; font-weight: 600;
+    padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .04em;
+  }
+  .count.win .badge { background: var(--good); color: #fff; }
+  .count.tie .badge { background: var(--muted); color: #fff; }
+  .count:not(.win):not(.tie) .badge { display: none; }
+  .verdict { margin: 14px 0 0; font-size: 15px; }
+
+  /* tables */
   table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
   th, td { padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--line); font-size: 14px; }
   th { color: var(--muted); font-weight: 500; }
+  .sens td, .sens th { text-align: right; }
+  .sens td:first-child, .sens th:first-child { text-align: left; }
+  .sens .adj { display: block; color: var(--muted); font-size: 12px; }
+  .table-wrap { overflow-x: auto; }
   td.bar-cell { width: 55%; }
-  .bar { height: 10px; border-radius: 3px; background: var(--pipe); opacity: .75; }
+  .bar { height: 10px; border-radius: 3px; background: var(--pipe-dark); opacity: .75; }
   .note { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .agree { margin: 12px 0 0; padding: 8px 12px; border-radius: 6px; background: var(--good-bg); color: var(--good); font-size: 14px; }
+  .empty { color: var(--muted); font-style: italic; }
 
   details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
   pre { font-size: 13px; overflow-x: auto; margin: 10px 0 0; }
@@ -74,16 +131,18 @@
   <p class="lead">
     A small pipe network of our own: 6 junctions and 8 pipes. Water flows in at junction 1 and
     leaves at junction 6, where the pressure is fixed at <span class="math">p</span> = 0.
-    Each pipe <span class="math">e</span> has a conductance <span class="math">x<sub>e</sub></span>,
-    which is our design variable. Move a slider, and the pressures come from solving
-    <span class="math">A(x) p = q</span>.
+    The pressures come from solving <span class="math">A(x) p = q</span>, where
+    <span class="math">x<sub>e</sub></span> is the conductance of pipe <span class="math">e</span>.
+    Pick which pipes are <b style="color:var(--design)">design variables</b> and which junction
+    pressures are <b style="color:var(--resp)">responses</b>, and see how many linear solves each
+    method needs to get all the derivatives <span class="math">dp<sub>k</sub>/dx<sub>e</sub></span>.
   </p>
 
   <div class="grid">
     <section class="card">
       <h2>The network</h2>
-      <svg id="net" viewBox="0 0 620 320" role="img"
-           aria-label="Pipe network with 6 junctions and 8 pipes; pipe thickness shows conductance">
+      <svg id="net" viewBox="0 0 620 320" role="group"
+           aria-label="Pipe network with 6 junctions and 8 pipes. Click a pipe to make it a design variable, click a junction to make its pressure a response.">
         <g id="pipes"></g>
         <g id="nodes"></g>
         <!-- inflow at junction 1 -->
@@ -93,16 +152,58 @@
         <path class="flow-arrow" d="M 578 160 L 612 160 M 604 153 L 612 160 L 604 167"/>
         <text class="flow-text" x="574" y="148">out</text>
       </svg>
-      <p class="note">Thicker pipe = larger conductance <span class="math">x<sub>e</sub></span>.
-        Junction colour and the number next to it show the pressure (darker = higher).</p>
+      <div class="legend">
+        <span><span class="key" style="background:var(--design)"></span>design variable (click a pipe)</span>
+        <span><span class="key ring-key"></span>response (click a junction)</span>
+      </div>
+      <p class="note">Thicker pipe = larger conductance. Junction colour and the number next to it
+        show the pressure (darker = higher).</p>
     </section>
 
     <section class="card">
-      <h2>Pipe conductances <span class="math">x<sub>e</sub></span></h2>
-      <div class="sliders" id="sliders"></div>
-      <button id="reset" type="button">Reset all to 1</button>
+      <h2>Pipes</h2>
+      <div class="sliders" id="sliders">
+        <span class="head" title="design variable">design</span><span class="head">pipe</span>
+        <span class="head">conductance <span class="math">x<sub>e</sub></span></span><span></span>
+      </div>
+      <h3>Responses</h3>
+      <div class="resp-boxes" id="respBoxes"></div>
+      <button id="reset" type="button">Reset conductances to 1</button>
     </section>
   </div>
+
+  <section class="card" aria-live="polite">
+    <h2>Count the linear solves</h2>
+    <div class="counts">
+      <div class="count" id="boxDirect">
+        <span class="badge" id="badgeDirect"></span>
+        <h3>Direct differentiation</h3>
+        <div class="num"><span id="nDirect">0</span><small>solves</small></div>
+        <p class="rule">one per <b style="color:var(--design)">design variable</b>:
+          <span class="math">A &middot; dp/dx<sub>e</sub> = &minus;A<sub>e</sub> p</span></p>
+      </div>
+      <div class="count" id="boxAdjoint">
+        <span class="badge" id="badgeAdjoint"></span>
+        <h3>Adjoint method</h3>
+        <div class="num"><span id="nAdjoint">0</span><small>solves</small></div>
+        <p class="rule">one per <b style="color:var(--resp)">response</b>:
+          <span class="math">A<sup>T</sup> &lambda; = &minus;c</span>, then
+          <span class="math">dp<sub>k</sub>/dx<sub>e</sub> = &lambda;<sup>T</sup> A<sub>e</sub> p</span></p>
+      </div>
+    </div>
+    <p class="verdict" id="verdict"></p>
+    <p class="note">These are the solves each method actually ran for the current choice.
+      Both methods also need the one solve for <span class="math">p</span> itself, so that one is
+      not counted. <span class="math">c</span> picks out the response:
+      <span class="math">p<sub>k</sub> = c<sup>T</sup> p</span>.</p>
+  </section>
+
+  <section class="card">
+    <h2>Sensitivities <span class="math">dp<sub>k</sub>/dx<sub>e</sub></span></h2>
+    <div class="table-wrap"><table class="sens" id="sens"></table></div>
+    <p class="note">Each cell shows the direct result, with the adjoint result underneath in grey.</p>
+    <p class="agree" id="agree" hidden></p>
+  </section>
 
   <section class="card">
     <h2>Pressures <span class="math">p</span></h2>
@@ -111,7 +212,8 @@
       <tbody id="ptable"></tbody>
     </table>
     <p class="note">
-      Junction 6 is the outlet, so its pressure is fixed and it is removed from the system.
+      Junction 6 is the outlet, so its pressure is fixed and it is removed from the system
+      (it cannot be a response: its derivative is always 0).
       That leaves 5 unknowns: <span class="math">A(x)</span> is 5 &times; 5 and
       <span class="math">q</span> = (1, 0, 0, 0, 0).
     </p>
@@ -138,35 +240,47 @@ const PIPES = [
   [1, 2], [1, 3], [2, 3], [2, 4],
   [3, 5], [4, 5], [4, 6], [5, 6]
 ];
-const OUTLET = 6;                       // p = 0 here
-const N = NODES.length;                 // 6 junctions
-const FREE = NODES.map(n => n.id).filter(id => id !== OUTLET);   // unknown pressures
-const q = FREE.map(id => (id === 1 ? 1 : 0));                    // unit inflow at junction 1
+const OUTLET = 6;                                                 // p = 0 here
+const FREE = NODES.map(n => n.id).filter(id => id !== OUTLET);    // unknown pressures
+const IDX = {};                                                   // junction id -> row
+FREE.forEach((id, k) => { IDX[id] = k; });
+const n = FREE.length;
+const q = FREE.map(id => (id === 1 ? 1 : 0));                     // unit inflow at junction 1
 
 const X_MIN = 0.1, X_MAX = 3, X_DEFAULT = 1;
 const x = PIPES.map(() => X_DEFAULT);
 
-// ---- Assembly: A(x) = sum_e x_e * A_e, with A_e the 2x2 pipe pattern [1 -1; -1 1] ----
+// ---- What the reader has chosen (defaults: 3 design variables, 1 response) ----
+const design = new Set([0, 3, 6]);   // pipe indices e1, e4, e7
+const resp = new Set([1]);           // junction ids
+
+// ---- Assembly: A(x) = sum_e x_e * A_e, A_e = pattern [1 -1; -1 1] on the pipe's two ends ----
 function assemble(x) {
-  const idx = {};                       // junction id -> row in the reduced system
-  FREE.forEach((id, k) => { idx[id] = k; });
-  const n = FREE.length;
   const A = Array.from({ length: n }, () => new Array(n).fill(0));
   PIPES.forEach(([i, j], e) => {
-    const a = idx[i], b = idx[j];       // undefined if the end is the outlet
+    const a = IDX[i], b = IDX[j];       // undefined if that end is the outlet
     if (a !== undefined) A[a][a] += x[e];
     if (b !== undefined) A[b][b] += x[e];
-    if (a !== undefined && b !== undefined) {
-      A[a][b] -= x[e];
-      A[b][a] -= x[e];
-    }
+    if (a !== undefined && b !== undefined) { A[a][b] -= x[e]; A[b][a] -= x[e]; }
   });
   return A;
 }
 
+// A_e times a full pressure vector P (indexed by junction id, outlet = 0), on the free rows
+function AeTimes(e, P) {
+  const [i, j] = PIPES[e];
+  const v = new Array(n).fill(0);
+  const d = P[i] - P[j];
+  if (IDX[i] !== undefined) v[IDX[i]] += d;
+  if (IDX[j] !== undefined) v[IDX[j]] -= d;
+  return v;
+}
+
+const transpose = M => M[0].map((_, j) => M.map(row => row[j]));
+const dot = (a, b) => a.reduce((s, v, k) => s + v * b[k], 0);
+
 // ---- Linear solve: Gaussian elimination with partial pivoting ----
 function solve(A, b) {
-  const n = b.length;
   const M = A.map((row, i) => [...row, b[i]]);
   for (let k = 0; k < n; k++) {
     let piv = k;
@@ -186,10 +300,39 @@ function solve(A, b) {
   return sol;
 }
 
+// ---- The two methods. Each counts the linear solves it really performs. ----
+// Direct: for every design variable e, solve A u = -A_e p; then dp_k/dx_e = u_k.
+function directMethod(A, P, D, R) {
+  let solves = 0;
+  const S = {};                                  // S[e][k]
+  for (const e of D) {
+    const rhs = AeTimes(e, P).map(v => -v);
+    const u = solve(A, rhs); solves++;
+    S[e] = {};
+    for (const k of R) S[e][k] = u[IDX[k]];
+  }
+  return { S, solves };
+}
+
+// Adjoint: for every response k, solve A^T lambda = -c (c = unit vector at k);
+// then dp_k/dx_e = lambda^T A_e p for every e, with no further solves.
+function adjointMethod(A, P, D, R) {
+  let solves = 0;
+  const S = {};
+  for (const e of D) S[e] = {};
+  const AT = transpose(A);
+  for (const k of R) {
+    const c = new Array(n).fill(0); c[IDX[k]] = 1;
+    const lambda = solve(AT, c.map(v => -v)); solves++;
+    for (const e of D) S[e][k] = dot(lambda, AeTimes(e, P));
+  }
+  return { S, solves };
+}
+
 // ---- Drawing ----
 const SVGNS = "http://www.w3.org/2000/svg";
-const pos = id => NODES.find(n => n.id === id);
-const pipeEls = [], nodeEls = {}, idEls = {}, pLabelEls = {};
+const pos = id => NODES.find(nd => nd.id === id);
+const pipeEls = [], pipeLabelEls = [], nodeEls = {}, idEls = {}, ringEls = {}, pLabelEls = {};
 
 function el(tag, attrs, parent) {
   const e = document.createElementNS(SVGNS, tag);
@@ -198,40 +341,91 @@ function el(tag, attrs, parent) {
   return e;
 }
 
+function onActivate(target, fn) {
+  target.addEventListener("click", fn);
+  target.addEventListener("keydown", ev => {
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); }
+  });
+}
+
+function toggleDesign(e) {
+  design.has(e) ? design.delete(e) : design.add(e);
+  update();
+}
+function toggleResp(id) {
+  if (id === OUTLET) return;
+  resp.has(id) ? resp.delete(id) : resp.add(id);
+  update();
+}
+
 function buildSvg() {
   const gp = document.getElementById("pipes");
   const gn = document.getElementById("nodes");
   PIPES.forEach(([i, j], e) => {
     const a = pos(i), b = pos(j);
+    const hit = el("line", { class: "pipe-hit", x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+      tabindex: 0, role: "button" }, gp);
     pipeEls.push(el("line", { class: "pipe", x1: a.x, y1: a.y, x2: b.x, y2: b.y }, gp));
-    // label offset perpendicular to the pipe
+    onActivate(hit, () => toggleDesign(e));
+    hit._label = `pipe e${e + 1} (${i}–${j})`;
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
-    const ox = -dy / len * 16, oy = dx / len * 16;
+    const ox = -dy / len * 17, oy = dx / len * 17;
     const t = el("text", { class: "pipe-label", x: mx + ox, y: my + oy + 4, "text-anchor": "middle" }, gp);
     t.textContent = "e" + (e + 1);
+    pipeLabelEls.push(t);
   });
-  NODES.forEach(n => {
-    nodeEls[n.id] = el("circle", { class: "node", cx: n.x, cy: n.y, r: 17 }, gn);
-    idEls[n.id] = el("text", { class: "node-id", x: n.x, y: n.y }, gn);
-    idEls[n.id].textContent = n.id;
-    pLabelEls[n.id] = el("text", { class: "node-p", x: n.x, y: n.y + (n.y < 160 ? -26 : 36) }, gn);
+  NODES.forEach(nd => {
+    const g = el("g", {}, gn);
+    nodeEls[nd.id] = el("circle", { class: "node", cx: nd.x, cy: nd.y, r: 17 }, g);
+    idEls[nd.id] = el("text", { class: "node-id", x: nd.x, y: nd.y }, g);
+    idEls[nd.id].textContent = nd.id;
+    const hit = el("circle", { class: "node-hit" + (nd.id === OUTLET ? " fixed" : ""),
+      cx: nd.x, cy: nd.y, r: 24 }, g);
+    ringEls[nd.id] = el("circle", { class: "ring", cx: nd.x, cy: nd.y, r: 23 }, g);
+    if (nd.id !== OUTLET) {
+      hit.setAttribute("tabindex", 0);
+      hit.setAttribute("role", "button");
+      onActivate(hit, () => toggleResp(nd.id));
+    } else {
+      const title = el("title", {}, hit);
+      title.textContent = "Outlet: p is fixed at 0, so it cannot be a response";
+    }
+    ringEls[nd.id]._hit = hit;
+    pLabelEls[nd.id] = el("text", { class: "node-p", x: nd.x, y: nd.y + (nd.y < 160 ? -30 : 42) }, g);
   });
 }
 
-function buildSliders() {
+function buildControls() {
   const box = document.getElementById("sliders");
   PIPES.forEach(([i, j], e) => {
+    const cb = document.createElement("input");
+    Object.assign(cb, { type: "checkbox", id: "d" + e });
+    cb.setAttribute("aria-label", `pipe e${e + 1} is a design variable`);
+    cb.addEventListener("change", () => toggleDesign(e));
     const lab = document.createElement("label");
     lab.htmlFor = "x" + e;
-    lab.innerHTML = `x<sub>${e + 1}</sub> <small>(${i}&ndash;${j})</small>`;
+    lab.innerHTML = `e${e + 1} <small>(${i}&ndash;${j})</small>`;
     const inp = document.createElement("input");
     Object.assign(inp, { type: "range", id: "x" + e, min: X_MIN, max: X_MAX, step: 0.05, value: x[e] });
+    inp.setAttribute("aria-label", `conductance x${e + 1}`);
     const out = document.createElement("output");
     out.id = "xo" + e;
     inp.addEventListener("input", () => { x[e] = parseFloat(inp.value); update(); });
-    box.append(lab, inp, out);
+    box.append(cb, lab, inp, out);
   });
+
+  const rb = document.getElementById("respBoxes");
+  NODES.forEach(nd => {
+    const lab = document.createElement("label");
+    const cb = document.createElement("input");
+    Object.assign(cb, { type: "checkbox", id: "r" + nd.id });
+    if (nd.id === OUTLET) { cb.disabled = true; lab.className = "disabled"; lab.title = "Outlet: p fixed at 0"; }
+    cb.addEventListener("change", () => toggleResp(nd.id));
+    lab.append(cb, document.createTextNode(`p${nd.id}`));
+    rb.append(lab);
+  });
+
   document.getElementById("reset").addEventListener("click", () => {
     x.fill(X_DEFAULT);
     PIPES.forEach((_, e) => { document.getElementById("x" + e).value = X_DEFAULT; });
@@ -246,31 +440,105 @@ function colour(t) {
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
 
+const fmtS = v => (Math.abs(v) < 5e-13 ? 0 : v).toFixed(4);
+
 function update() {
+  // 1. state: shared solve for p
   const A = assemble(x);
   const pFree = solve(A, q);
-  const p = {};
-  FREE.forEach((id, k) => { p[id] = pFree[k]; });
-  p[OUTLET] = 0;
-  const pMax = Math.max(...Object.values(p));
+  const P = {};
+  FREE.forEach((id, k) => { P[id] = pFree[k]; });
+  P[OUTLET] = 0;
+  const pMax = Math.max(...Object.values(P));
 
-  PIPES.forEach((_, e) => {
+  const D = [...design].sort((a, b) => a - b);
+  const R = [...resp].sort((a, b) => a - b);
+
+  // 2. sensitivities by both methods
+  const dir = directMethod(A, P, D, R);
+  const adj = adjointMethod(A, P, D, R);
+
+  // 3. network drawing and controls
+  PIPES.forEach(([i, j], e) => {
+    const on = design.has(e);
     pipeEls[e].setAttribute("stroke-width", (2 + 5 * x[e]).toFixed(1));
+    pipeEls[e].classList.toggle("design", on);
+    pipeLabelEls[e].classList.toggle("design", on);
+    pipeEls[e].previousSibling.setAttribute("aria-pressed", on);
+    pipeEls[e].previousSibling.setAttribute("aria-label", `pipe e${e + 1} (${i}–${j}), design variable: ${on ? "yes" : "no"}`);
+    document.getElementById("d" + e).checked = on;
     document.getElementById("xo" + e).textContent = x[e].toFixed(2);
   });
-  NODES.forEach(n => {
-    const t = pMax > 0 ? p[n.id] / pMax : 0;
-    nodeEls[n.id].setAttribute("fill", colour(t));
-    idEls[n.id].setAttribute("fill", t > 0.55 ? "#fff" : "#1f2328");
-    pLabelEls[n.id].textContent = "p = " + p[n.id].toFixed(3);
+  NODES.forEach(nd => {
+    const t = pMax > 0 ? P[nd.id] / pMax : 0;
+    nodeEls[nd.id].setAttribute("fill", colour(t));
+    idEls[nd.id].setAttribute("fill", t > 0.55 ? "#fff" : "#1f2328");
+    pLabelEls[nd.id].textContent = "p = " + P[nd.id].toFixed(3);
+    const on = resp.has(nd.id);
+    ringEls[nd.id].classList.toggle("on", on);
+    if (nd.id !== OUTLET) {
+      ringEls[nd.id]._hit.setAttribute("aria-pressed", on);
+      ringEls[nd.id]._hit.setAttribute("aria-label", `junction ${nd.id}, response: ${on ? "yes" : "no"}`);
+    }
+    document.getElementById("r" + nd.id).checked = on;
   });
 
-  document.getElementById("ptable").innerHTML = NODES.map(n => `
-    <tr><td>${n.id}${n.id === OUTLET ? " (outlet)" : ""}</td>
-        <td>${p[n.id].toFixed(4)}</td>
-        <td class="bar-cell"><div class="bar" style="width:${(pMax > 0 ? 100 * p[n.id] / pMax : 0).toFixed(1)}%"></div></td></tr>`
-  ).join("");
+  // 4. solve counts and verdict
+  const nDir = dir.solves, nAdj = adj.solves;
+  document.getElementById("nDirect").textContent = nDir;
+  document.getElementById("nAdjoint").textContent = nAdj;
+  const bD = document.getElementById("boxDirect"), bA = document.getElementById("boxAdjoint");
+  bD.className = "count"; bA.className = "count";
+  const verdict = document.getElementById("verdict");
+  const plural = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+  if (D.length === 0 || R.length === 0) {
+    verdict.textContent = "Pick at least one design variable (a pipe) and one response (a junction).";
+  } else if (nDir < nAdj) {
+    bD.classList.add("win"); document.getElementById("badgeDirect").textContent = "cheaper";
+    verdict.innerHTML = `${plural(D.length, "design variable")} &lt; ${plural(R.length, "response")}, so <b>direct</b> wins: ${plural(nDir, "solve")} instead of ${nAdj}.`;
+  } else if (nAdj < nDir) {
+    bA.classList.add("win"); document.getElementById("badgeAdjoint").textContent = "cheaper";
+    verdict.innerHTML = `${plural(R.length, "response")} &lt; ${plural(D.length, "design variable")}, so the <b>adjoint</b> wins: ${plural(nAdj, "solve")} instead of ${nDir}.`;
+  } else {
+    bD.classList.add("tie"); bA.classList.add("tie");
+    document.getElementById("badgeDirect").textContent = "tie";
+    document.getElementById("badgeAdjoint").textContent = "tie";
+    verdict.innerHTML = `As many design variables as responses (${D.length}), so it is a <b>tie</b>: both need ${plural(nDir, "solve")}.`;
+  }
 
+  // 5. sensitivity table and agreement
+  const table = document.getElementById("sens");
+  const agree = document.getElementById("agree");
+  if (D.length === 0 || R.length === 0) {
+    table.innerHTML = `<tr><td class="empty">Nothing to compute yet.</td></tr>`;
+    agree.hidden = true;
+  } else {
+    let maxDiff = 0, maxAbs = 0;
+    let html = `<thead><tr><th>design variable</th>${R.map(k => `<th>dp<sub>${k}</sub>/dx<sub>e</sub></th>`).join("")}</tr></thead><tbody>`;
+    for (const e of D) {
+      const [i, j] = PIPES[e];
+      html += `<tr><td>x<sub>${e + 1}</sub> <small style="color:var(--muted)">(${i}&ndash;${j})</small></td>`;
+      for (const k of R) {
+        const a = dir.S[e][k], b = adj.S[e][k];
+        maxDiff = Math.max(maxDiff, Math.abs(a - b));
+        maxAbs = Math.max(maxAbs, Math.abs(a));
+        html += `<td>${fmtS(a)}<span class="adj">${fmtS(b)}</span></td>`;
+      }
+      html += "</tr>";
+    }
+    table.innerHTML = html + "</tbody>";
+    agree.hidden = false;
+    agree.innerHTML = maxDiff === 0
+      ? `Both methods give the same derivatives. Largest difference between them: <b>0</b>, identical to the last digit.`
+      : `Both methods give the same derivatives. Largest difference between them: <b>${maxDiff.toExponential(1)}</b> (largest derivative: ${maxAbs.toFixed(4)}), which is just floating-point rounding.`;
+  }
+
+  // 6. pressures table and matrix
+  document.getElementById("ptable").innerHTML = NODES.map(nd => `
+    <tr><td>${nd.id}${nd.id === OUTLET ? " (outlet)" : ""}</td>
+        <td>${P[nd.id].toFixed(4)}</td>
+        <td class="bar-cell"><div class="bar" style="width:${(pMax > 0 ? 100 * P[nd.id] / pMax : 0).toFixed(1)}%"></div></td></tr>`
+  ).join("");
   const fmt = v => (v === 0 ? "0" : v.toFixed(2)).padStart(7);
   document.getElementById("amat").textContent =
     "        " + FREE.map(id => ("p" + id).padStart(7)).join("") + "\n" +
@@ -278,7 +546,7 @@ function update() {
 }
 
 buildSvg();
-buildSliders();
+buildControls();
 update();
 </script>
 </body>

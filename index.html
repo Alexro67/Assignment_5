@@ -40,7 +40,7 @@
     margin-bottom: 20px;
   }
   .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
-  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
 
   /* network */
   svg { width: 100%; height: auto; display: block; }
@@ -50,7 +50,7 @@
   .pipe-hit:hover + .pipe, .pipe-hit:focus + .pipe { stroke: var(--pipe-dark); }
   .pipe-hit:hover + .pipe.design, .pipe-hit:focus + .pipe.design { stroke: #9a4212; }
   .pipe-hit:focus, .node-hit:focus { outline: none; }
-  .pipe-label { font-size: 13px; fill: var(--muted); pointer-events: none; }
+  .pipe-label { font-size: 13px; fill: var(--muted); pointer-events: none; dominant-baseline: central; }
   .pipe-label.design { fill: var(--design); font-weight: 600; }
   .node { stroke: var(--ink); stroke-width: 1.5; pointer-events: none; }
   .ring { fill: none; stroke: var(--resp); stroke-width: 4; pointer-events: none; opacity: 0; }
@@ -61,7 +61,7 @@
   .node-hit:hover ~ .ring.on, .node-hit:focus ~ .ring.on { opacity: 1; }
   .node-hit.fixed:hover ~ .ring { opacity: 0; }
   .node-id { font-size: 14px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-  .node-p { font-size: 13px; text-anchor: middle; fill: var(--ink); font-variant-numeric: tabular-nums; pointer-events: none; }
+  .node-p { font-size: 13px; text-anchor: middle; fill: var(--ink); font-variant-numeric: tabular-nums; pointer-events: none; dominant-baseline: central; }
   .flow-arrow { stroke: var(--ink); stroke-width: 2; fill: none; }
   .flow-text { font-size: 13px; fill: var(--ink); }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--muted); margin-top: 10px; }
@@ -145,7 +145,7 @@
   .presets button.active { border-color: var(--ink); background: #fff; font-weight: 600; }
   .derive { margin: 0; padding-left: 1.3em; }
   .derive li { margin: 0 0 10px; }
-  .eq { display: block; margin: 4px 0; font-size: 1.05rem; }
+  .eq { display: block; margin: 4px 0; font-size: 1.05rem; font-family: "Cambria Math", "STIX Two Math", Georgia, serif; }
   .fd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; }
   .fd-row button { margin: 0; }
   #fdResult { font-size: 14px; }
@@ -159,7 +159,7 @@
     .pipe-label { font-size: 22px; }
     .node-id { font-size: 20px; }
     .node-p { font-size: 21px; }
-    .flow-text { font-size: 20px; transform: translateY(-16px); }
+    .flow-text { font-size: 20px; }
     .pfx { display: none; }
     .node { r: 21px; }
     .node-hit { r: 30px; }
@@ -174,6 +174,8 @@
     .mini b.win { color: var(--good); }
   }
   details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  details.card summary { color: var(--ink); font-size: 1rem; }
+  details.card summary .math, details.card summary b { font-size: 1rem; }
   pre { font-size: 13px; overflow-x: auto; margin: 10px 0 0; }
 </style>
 </head>
@@ -185,14 +187,20 @@
     adjoint one per <b style="color:var(--resp)">response</b>, so count them first, then pick the
     smaller number.</p>
   <p class="lead">
-    A small pipe network of our own: 6 junctions and 8 pipes. Water flows in at junction 1 and
-    leaves at junction 6, where the pressure is fixed at <span class="math">p</span> = 0.
-    The pressures come from solving <span class="math">A(x) p = q</span>, where
-    <span class="math">x<sub>e</sub></span> is the conductance of pipe <span class="math">e</span>
-    (a wider pipe has a larger <span class="math">x<sub>e</sub></span>).
-    Pick which pipes are <b style="color:var(--design)">design variables</b> and which junction
-    pressures are <b style="color:var(--resp)">responses</b>, and see how many linear solves each
-    method needs to get all the derivatives <span class="math">dp<sub>k</sub>/dx<sub>e</sub></span>.
+    Our own pipe network: 6 junctions, 8 pipes. One unit of water enters at junction 1 and leaves
+    at junction 6 (<span class="math">p</span> = 0). Pipe <span class="math">e</span> has conductance
+    <span class="math">x<sub>e</sub></span> (wider pipe, larger <span class="math">x<sub>e</sub></span>).
+    The pressures solve <span class="math">A(x) p = q</span> with
+    <span class="math">A(x) = &Sigma;<sub>e</sub> x<sub>e</sub> A<sub>e</sub></span>: each pipe adds a small
+    matrix <span class="math">A<sub>e</sub></span> (+1 on its two junctions, &minus;1 between them).
+  </p>
+  <p class="lead">
+    A <b style="color:var(--design)">design variable</b> is a conductance we may change; a
+    <b style="color:var(--resp)">response</b> is a pressure we care about. A <b>sensitivity</b>
+    <span class="math">dp<sub>k</sub>/dx<sub>e</sub></span> says how fast response
+    <span class="math">p<sub>k</sub></span> changes when <span class="math">x<sub>e</sub></span> grows.
+    Click pipes and junctions to choose them, and see how many linear solves (systems with the
+    matrix <span class="math">A</span>) each method needs to get all the sensitivities.
   </p>
 
   <div class="presets" role="group" aria-label="Presets">
@@ -211,17 +219,17 @@
         <g id="nodes"></g>
         <!-- inflow at junction 1 -->
         <path class="flow-arrow" d="M 8 160 L 44 160 M 36 153 L 44 160 L 36 167"/>
-        <text class="flow-text" x="6" y="148">q = 1</text>
+        <text class="flow-text" id="qText" x="6" y="148">q = 1</text>
         <!-- outlet at junction 6 -->
         <path class="flow-arrow" d="M 578 160 L 612 160 M 604 153 L 612 160 L 604 167"/>
-        <text class="flow-text" x="574" y="148">out</text>
+        <text class="flow-text" id="outText" x="574" y="148">out</text>
       </svg>
       <div class="legend">
         <span><span class="key" style="background:var(--design)"></span>design variable (click a pipe)</span>
         <span><span class="key ring-key"></span>response (click a junction)</span>
       </div>
-      <p class="note">Thicker pipe = larger conductance. Junction colour and the number next to it
-        show the pressure (darker = higher).</p>
+      <p class="note">Thicker pipe = larger <span class="math">x<sub>e</sub></span>; darker junction =
+        higher pressure.</p>
     </section>
 
     <section class="card">
@@ -232,8 +240,7 @@
       </div>
       <h3>Responses</h3>
       <div class="resp-boxes" id="respBoxes"></div>
-      <p class="note" style="margin-top:6px">p6 is the outlet: its pressure is fixed at 0, so it
-        cannot be a response.</p>
+      <p class="note" style="margin-top:6px">p6 is fixed at 0 (outlet), so it cannot be a response.</p>
       <button id="reset" type="button">Reset conductances</button>
     </section>
   </div>
@@ -262,11 +269,9 @@
       </div>
     </div>
     <p class="verdict" id="verdict" aria-live="polite"></p>
-    <p class="note">The big number is the solves each method ran itself for the current choice.
-      Both also need the one analysis solve for <span class="math">p</span>, shown as
-      &ldquo;+1 shared&rdquo;, so the totals are 1 + design variables and 1 + responses. The shared
-      solve is the same for both, so it never changes which one is cheaper.
-      <span class="math">c</span> picks out the response:
+    <p class="note">The big number counts the solves each method runs. Both also need one solve to
+      find <span class="math">p</span> first (the analysis): the &ldquo;+1 shared&rdquo;, which never
+      changes the winner. <span class="math">c</span> picks out the response:
       <span class="math">p<sub>k</sub> = c<sup>T</sup> p</span>.</p>
   </section>
 
@@ -288,68 +293,59 @@
   <section class="card">
     <h2>Why the counts are what they are</h2>
     <ol class="derive">
-      <li><b>Differentiate the state equation.</b> <span class="math">q</span> does not depend on
-        <span class="math">x</span>, and <span class="math">A</span> is linear in it, so
-        <span class="math">&part;A/&part;x<sub>e</sub> = A<sub>e</sub></span>:
-        <span class="eq math">A<sub>e</sub> p + A &middot; dp/dx<sub>e</sub> = 0
-          &nbsp;&rArr;&nbsp; A &middot; dp/dx<sub>e</sub> = &minus;A<sub>e</sub> p</span>
-        <b style="color:var(--design)">Direct:</b> the right-hand side changes with
-        <span class="math">e</span>, so it needs one solve per design variable. Each solve gives
-        <span class="math">dp/dx<sub>e</sub></span> for <i>every</i> junction at once: a whole
+      <li><b>Differentiate</b> <span class="math">A p = q</span>
+        (<span class="math">q</span> is fixed and <span class="math">&part;A/&part;x<sub>e</sub> = A<sub>e</sub></span>):
+        <span class="eq"><span class="math">A<sub>e</sub> p + A &middot; dp/dx<sub>e</sub> = 0</span>
+          &rArr; <span class="math">A &middot; dp/dx<sub>e</sub> = &minus;A<sub>e</sub> p</span></span>
+        <b style="color:var(--design)">Direct:</b> one solve per design variable, and each gives
+        <span class="math">dp/dx<sub>e</sub></span> at every junction: a whole
         <span class="tag-row">ROW</span> of the table.</li>
-      <li><b>Pick out the response.</b> With <span class="math">p<sub>k</sub> = c<sup>T</sup> p</span>
+      <li><b>Pick out the response</b> <span class="math">p<sub>k</sub> = c<sup>T</sup> p</span>
         (<span class="math">c</span> = 1 at junction <span class="math">k</span>, 0 elsewhere):
-        <span class="eq math">dp<sub>k</sub>/dx<sub>e</sub> = &minus;c<sup>T</sup> A<sup>&minus;1</sup> A<sub>e</sub> p</span></li>
-      <li><b>Group the other way.</b> Define <span class="math">&lambda;<sup>T</sup> = &minus;c<sup>T</sup> A<sup>&minus;1</sup></span>,
-        that is:
-        <span class="eq math">A<sup>T</sup> &lambda; = &minus;c, &nbsp;&nbsp; dp<sub>k</sub>/dx<sub>e</sub> = &lambda;<sup>T</sup> A<sub>e</sub> p</span>
-        <b style="color:var(--resp)">Adjoint:</b> <span class="math">&lambda;</span> depends on the
-        response but not on <span class="math">e</span>, so it needs one solve per response. After
-        that, every design variable costs only a cheap product: a whole
-        <span class="tag-col">COLUMN</span> of the table.</li>
+        <span class="eq"><span class="math">dp<sub>k</sub>/dx<sub>e</sub> = &minus;c<sup>T</sup> A<sup>&minus;1</sup> A<sub>e</sub> p</span></span></li>
+      <li><b>Group the other way</b>, with the <i>adjoint vector</i>
+        <span class="math">&lambda;<sup>T</sup> = &minus;c<sup>T</sup> A<sup>&minus;1</sup></span>:
+        <span class="eq"><span class="math">A<sup>T</sup> &lambda; = &minus;c,</span>
+          &nbsp; <span class="math">dp<sub>k</sub>/dx<sub>e</sub> = &lambda;<sup>T</sup> A<sub>e</sub> p</span></span>
+        <b style="color:var(--resp)">Adjoint:</b> one solve per response; after that each design
+        variable is a cheap product: a whole <span class="tag-col">COLUMN</span> of the table.</li>
     </ol>
-    <p class="note">Same expression with the brackets in a different place, so in exact arithmetic
-      the numbers are identical. On a computer they differ only by rounding (about 10<sup>&minus;16</sup>).
-      Only the number of solves changes.</p>
+    <p class="note">Same expression, brackets in a different place: identical in exact arithmetic,
+      equal up to rounding (about 10<sup>&minus;16</sup>) on a computer. Only the number of solves changes.</p>
+    <p class="agree"><b>Rule of thumb:</b> many design variables and few responses (for example
+      thousands of element sizes and one weight or stiffness) &rarr; adjoint. Few design variables
+      and many responses &rarr; direct. Equal numbers &rarr; either.</p>
   </section>
 
   <section class="card">
     <h2>Why is <span class="math">dp<sub>1</sub>/dx<sub>e</sub></span> never positive?</h2>
-    <p style="margin:0">Junction 1 is where the flow enters, and the inflow is a unit flow
-      (<span class="math">q</span> = 1 at junction 1, 0 elsewhere). So the selector for
+    <p style="margin:0">The unit flow enters at junction 1, so the selector for
       <span class="math">p<sub>1</sub></span> is the load itself: <span class="math">c = q</span>.
-      Our <span class="math">A</span> is symmetric, so <span class="math">A<sup>T</sup> &lambda; = &minus;q</span>
-      is the state equation with a minus sign, and its answer is already known:
-      <span class="math">&lambda; = &minus;p</span>. (The page still runs that solve and counts it,
-      because in general the adjoint method needs it.) For pipe <span class="math">e</span> between
-      junctions <span class="math">i</span> and <span class="math">j</span>:</p>
-    <span class="eq math" style="text-align:center">dp<sub>1</sub>/dx<sub>e</sub> = &minus;p<sup>T</sup> A<sub>e</sub> p = &minus;(p<sub>i</sub> &minus; p<sub>j</sub>)<sup>2</sup> &le; 0</span>
-    <p style="margin:0">Minus a squared pressure drop: widening any pipe (raising its
-      <span class="math">x<sub>e</sub></span>) lowers the inlet pressure, or leaves it unchanged if no
-      water flows through that pipe. Other junctions have no such rule. At the starting conductances,
-      widening e1 (1&ndash;2) pushes more water towards junction 2 and <i>raises</i>
-      <span class="math">p<sub>2</sub></span>.</p>
+      <span class="math">A</span> is symmetric, so <span class="math">A<sup>T</sup> &lambda; = &minus;q</span>
+      has the known answer <span class="math">&lambda; = &minus;p</span> (the page still runs and counts
+      that solve, as the method does in general). For pipe <span class="math">e</span> from
+      junction <span class="math">i</span> to <span class="math">j</span>:</p>
+    <span class="eq" style="text-align:center"><span class="math">dp<sub>1</sub>/dx<sub>e</sub> = &minus;p<sup>T</sup> A<sub>e</sub> p</span>
+      <span class="math">= &minus;(p<sub>i</sub> &minus; p<sub>j</sub>)<sup>2</sup> &le; 0</span></span>
+    <p style="margin:0">Minus a squared pressure drop: widening any pipe lowers the inlet
+      pressure (or leaves it unchanged if the pipe carries no flow). Other junctions have no such
+      rule: at the starting conductances, widening e1 (1&ndash;2) pushes more water towards
+      junction 2 and <i>raises</i> <span class="math">p<sub>2</sub></span>.</p>
     <button type="button" id="showE1P2">Show me: select e1 and p2</button>
     <span class="note" style="margin-left:8px">(also resets the conductances to their starting values)</span>
   </section>
 
-  <section class="card">
-    <h2>Pressures <span class="math">p</span></h2>
-    <table>
+  <details class="card">
+    <summary><b>Pressures and the matrix <span class="math">A(x)</span></b> (optional detail)</summary>
+    <table style="margin-top:10px">
       <thead><tr><th>Junction</th><th>Pressure</th><th></th></tr></thead>
       <tbody id="ptable"></tbody>
     </table>
-    <p class="note">
-      Junction 6 is the outlet, so its pressure is fixed and it is removed from the system
-      (it cannot be a response: its derivative is always 0).
-      That leaves 5 unknowns: <span class="math">A(x)</span> is 5 &times; 5 and
-      <span class="math">q</span> = (1, 0, 0, 0, 0).
-    </p>
-    <details>
-      <summary>Show the assembled matrix <span class="math">A(x) = &Sigma;<sub>e</sub> x<sub>e</sub> A<sub>e</sub></span></summary>
-      <pre id="amat"></pre>
-    </details>
-  </section>
+    <p class="note">Junction 6 has fixed <span class="math">p</span> = 0, so it is left out:
+      5 unknowns, <span class="math">A(x)</span> is 5 &times; 5 and
+      <span class="math">q</span> = (1, 0, 0, 0, 0).</p>
+    <pre id="amat"></pre>
+  </details>
   <div class="mini" id="mini" aria-hidden="true"></div>
 </main>
 
@@ -502,7 +498,7 @@ function buildSvg() {
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
     const ox = -dy / len * 17, oy = dx / len * 17;
-    const t = el("text", { class: "pipe-label", x: mx + ox, y: my + oy + 4, "text-anchor": "middle" }, gp);
+    const t = el("text", { class: "pipe-label", x: mx + ox, y: my + oy, "text-anchor": "middle" }, gp);
     t.textContent = "e" + (e + 1);
     pipeLabelEls.push(t);
   });
@@ -565,6 +561,66 @@ function buildControls() {
   });
 }
 
+// ---- Label layout ----
+// Labels are placed from their measured size, the current pipe thickness and the
+// ring size (which is larger on phones), so they never touch a pipe or a junction.
+const GAP = 3;
+function boxHitsSegment(bx, a, b, hw) {
+  // distance from segment a-b to the box, sampled along the segment
+  for (let t = 0; t <= 1; t += 0.02) {
+    const px = a.x + (b.x - a.x) * t, py = a.y + (b.y - a.y) * t;
+    const dx = Math.max(bx.x - px, 0, px - (bx.x + bx.width));
+    const dy = Math.max(bx.y - py, 0, py - (bx.y + bx.height));
+    if (Math.hypot(dx, dy) < hw + GAP) return true;
+  }
+  return false;
+}
+function boxHitsCircle(bx, c, r) {
+  const dx = Math.max(bx.x - c.x, 0, c.x - (bx.x + bx.width));
+  const dy = Math.max(bx.y - c.y, 0, c.y - (bx.y + bx.height));
+  return Math.hypot(dx, dy) < r + GAP;
+}
+function segments() {
+  return PIPES.map(([i, j], e) => ({ a: pos(i), b: pos(j), hw: (2 + 5 * x[e]) / 2 }));
+}
+// push a label along (ux, uy) from (x0, y0) until it is clear of pipes and junctions
+function placeClear(t, x0, y0, ux, uy, start, avoidPipes, ringR) {
+  for (let d = start, k = 0; k < 60; d += 2, k++) {
+    t.setAttribute("x", (x0 + ux * d).toFixed(1));
+    t.setAttribute("y", (y0 + uy * d).toFixed(1));
+    const bx = t.getBBox();
+    const hitPipe = avoidPipes.some(s => boxHitsSegment(bx, s.a, s.b, s.hw));
+    const hitNode = NODES.some(nd => boxHitsCircle(bx, nd, ringR));
+    if (!hitPipe && !hitNode) return;
+  }
+}
+function layoutLabels() {
+  const ringR = (parseFloat(getComputedStyle(ringEls[1]).r) || 23) + 2;   // ring radius + half its stroke
+  const segs = segments();
+  // pipe labels: beside the middle of their pipe, on the side of its normal
+  PIPES.forEach(([i, j], e) => {
+    const a = pos(i), b = pos(j), t = pipeLabelEls[e];
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+    const nx = -dy / len, ny = dx / len;
+    t.setAttribute("x", (a.x + b.x) / 2); t.setAttribute("y", (a.y + b.y) / 2);
+    const bx = t.getBBox();
+    const half = (bx.width * Math.abs(nx) + bx.height * Math.abs(ny)) / 2;
+    placeClear(t, (a.x + b.x) / 2, (a.y + b.y) / 2, nx, ny, segs[e].hw + GAP + half, segs, ringR);
+  });
+  // pressure labels: above the top junctions, below the others
+  NODES.forEach(nd => {
+    const t = pLabelEls[nd.id].parentNode;
+    t.setAttribute("x", nd.x); t.setAttribute("y", nd.y);
+    const h = t.getBBox().height;
+    const up = nd.y < 160 ? -1 : 1;
+    placeClear(t, nd.x, nd.y, 0, up, ringR + GAP + h / 2, segs, ringR);
+  });
+  // "q = 1" and "out": above their arrows, clear of junctions 1 and 6
+  placeClear(document.getElementById("qText"), 6, 160, 0, -1, 14, segs, ringR);
+  placeClear(document.getElementById("outText"), 574, 160, 0, -1, 14, segs, ringR);
+}
+window.matchMedia("(max-width: 560px)").addEventListener("change", () => layoutLabels());
+
 // light -> dark blue for low -> high pressure
 function colour(t) {
   const c0 = [234, 243, 248], c1 = [31, 95, 128];
@@ -615,6 +671,8 @@ function update() {
     }
     document.getElementById("r" + nd.id).checked = on;
   });
+
+  layoutLabels();
 
   // 4. solve counts and verdict
   const nDir = dir.solves, nAdj = adj.solves;

@@ -52,3 +52,7 @@ All prompts we gave the AI tool while making this page, word for word and in ord
 > 4. Replace "Try it: tick e1 and p2" with a button that selects e1 and p2 for the reader.
 > 5. On a phone, the sticky count bar at the bottom covers the content while scrolling; make it smaller or show it only when the count boxes are off screen.
 > Commit and push.
+
+## Prompt 8
+
+> Final polish: make sure the page works on a phone screen, that no labels overlap the drawing, and that the text is clear for a classmate who missed the lecture. Finish the README.md with the page link (https://alexro67.github.io/Assignment_5/) and the repository link, check that prompts.md contains every prompt in order, commit and push. Then tell us how to enable GitHub Pages and confirm the full commit history is visible.

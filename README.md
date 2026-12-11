@@ -4,7 +4,7 @@ A one-page explainer for the Engineering Optimisation course, written by Alex Ro
 
 ## What the page explains
 
-For a system governed by a linear equation **A(x) p = q**, the sensitivities of the responses with respect to the design variables can be computed with **direct differentiation** or with the **adjoint method**. Both give identical derivatives. What differs is the cost:
+For a system governed by a linear equation **A(x) p = q**, the sensitivities of the responses with respect to the design variables can be computed with **direct differentiation** or with the **adjoint method**. Both give the same derivatives (identical in exact arithmetic, equal up to rounding on a computer). What differs is the cost:
 
 - direct differentiation needs one extra linear solve per **design variable**;
 - the adjoint method needs one extra linear solve per **response**.
@@ -13,7 +13,7 @@ So: count first, then choose. On the page you click pipes to make them design va
 
 ## Link
 
-The page will be published with GitHub Pages at:
+The page is published with GitHub Pages at:
 <https://alexro67.github.io/Assignment_5/>
 
 Everything is in one file, `index.html`: plain HTML, CSS and JavaScript with no libraries, so it opens in any browser with nothing to install. You can also open it locally by double-clicking the file.

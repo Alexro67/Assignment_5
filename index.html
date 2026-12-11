@@ -138,6 +138,26 @@
   #fdResult.ok { color: var(--good); }
   .tag-row { font-size: 12px; font-weight: 600; color: var(--design); }
   .tag-col { font-size: 12px; font-weight: 600; color: var(--resp); }
+  .mini { display: none; }
+  @media (max-width: 560px) {
+    main { padding: 20px 12px 80px; }
+    .card { padding: 14px 12px; }
+    .pipe-label { font-size: 22px; }
+    .node-id { font-size: 20px; }
+    .node-p { font-size: 21px; }
+    .flow-text { font-size: 20px; transform: translateY(-16px); }
+    .pfx { display: none; }
+    .node { r: 21px; }
+    .node-hit { r: 30px; }
+    .ring { r: 27px; }
+    .pipe-hit { stroke-width: 40; }
+    .mini {
+      display: block; position: sticky; bottom: 0; z-index: 5;
+      margin: 0 -12px; padding: 10px 14px; font-size: 14px;
+      background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgba(0,0,0,.06);
+    }
+    .mini b.win { color: var(--good); }
+  }
   details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
   pre { font-size: 13px; overflow-x: auto; margin: 10px 0 0; }
 </style>
@@ -145,7 +165,7 @@
 <body>
 <main>
   <h1>Direct or adjoint? Count first, then choose</h1>
-  <p class="summary">Direct differentiation and the adjoint method give <b>identical</b> derivatives,
+  <p class="summary">Direct differentiation and the adjoint method give the <b>same</b> derivatives (up to rounding),
     but direct costs one linear solve per <b style="color:var(--design)">design variable</b> and the
     adjoint one per <b style="color:var(--resp)">response</b>, so count them first, then pick the
     smaller number.</p>
@@ -153,7 +173,8 @@
     A small pipe network of our own: 6 junctions and 8 pipes. Water flows in at junction 1 and
     leaves at junction 6, where the pressure is fixed at <span class="math">p</span> = 0.
     The pressures come from solving <span class="math">A(x) p = q</span>, where
-    <span class="math">x<sub>e</sub></span> is the conductance of pipe <span class="math">e</span>.
+    <span class="math">x<sub>e</sub></span> is the conductance of pipe <span class="math">e</span>
+    (a wider pipe has a larger <span class="math">x<sub>e</sub></span>).
     Pick which pipes are <b style="color:var(--design)">design variables</b> and which junction
     pressures are <b style="color:var(--resp)">responses</b>, and see how many linear solves each
     method needs to get all the derivatives <span class="math">dp<sub>k</sub>/dx<sub>e</sub></span>.
@@ -162,7 +183,7 @@
   <div class="presets" role="group" aria-label="Presets">
     <span>Try:</span>
     <button type="button" data-preset="manyDesign">8 design variables, 1 response</button>
-    <button type="button" data-preset="manyResp">2 design variables, every pressure</button>
+    <button type="button" data-preset="manyResp">2 design variables, all 5 unknown pressures</button>
     <button type="button" data-preset="tie">A tie (3 and 3)</button>
   </div>
 
@@ -196,17 +217,19 @@
       </div>
       <h3>Responses</h3>
       <div class="resp-boxes" id="respBoxes"></div>
-      <button id="reset" type="button">Reset conductances to 1</button>
+      <p class="note" style="margin-top:6px">p6 is the outlet: its pressure is fixed at 0, so it
+        cannot be a response.</p>
+      <button id="reset" type="button">Reset conductances</button>
     </section>
   </div>
 
-  <section class="card" aria-live="polite">
+  <section class="card" id="countsCard">
     <h2>Count the linear solves</h2>
     <div class="counts">
       <div class="count" id="boxDirect">
         <span class="badge" id="badgeDirect"></span>
         <h3>Direct differentiation</h3>
-        <div class="num"><span id="nDirect">0</span><small>solves</small></div>
+        <div class="num"><span id="nDirect">0</span><small id="wDirect">solves</small></div>
         <p class="rule">one per <b style="color:var(--design)">design variable</b>:
           <span class="math">A &middot; dp/dx<sub>e</sub> = &minus;A<sub>e</sub> p</span>.
           Each solve fills one <b>row</b> of the table.</p>
@@ -214,14 +237,14 @@
       <div class="count" id="boxAdjoint">
         <span class="badge" id="badgeAdjoint"></span>
         <h3>Adjoint method</h3>
-        <div class="num"><span id="nAdjoint">0</span><small>solves</small></div>
+        <div class="num"><span id="nAdjoint">0</span><small id="wAdjoint">solves</small></div>
         <p class="rule">one per <b style="color:var(--resp)">response</b>:
           <span class="math">A<sup>T</sup> &lambda; = &minus;c</span>, then
           <span class="math">dp<sub>k</sub>/dx<sub>e</sub> = &lambda;<sup>T</sup> A<sub>e</sub> p</span>.
           Each solve fills one <b>column</b>.</p>
       </div>
     </div>
-    <p class="verdict" id="verdict"></p>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
     <p class="note">These are the solves each method actually ran for the current choice.
       Both methods also need the one solve for <span class="math">p</span> itself, so that one is
       not counted. <span class="math">c</span> picks out the response:
@@ -262,23 +285,27 @@
         that, every design variable costs only a cheap product: a whole
         <span class="tag-col">COLUMN</span> of the table.</li>
     </ol>
-    <p class="note">Same expression, brackets in a different place, so the numbers are identical.
+    <p class="note">Same expression with the brackets in a different place, so in exact arithmetic
+      the numbers are identical. On a computer they differ only by rounding (about 10<sup>&minus;16</sup>).
       Only the number of solves changes.</p>
   </section>
 
   <section class="card">
     <h2>Why is <span class="math">dp<sub>1</sub>/dx<sub>e</sub></span> never positive?</h2>
-    <p style="margin:0">Junction 1 is where the flow enters, so its selector is the load itself:
-      <span class="math">c = q</span>. Our <span class="math">A</span> is symmetric, so
-      <span class="math">A<sup>T</sup> &lambda; = &minus;q</span> gives
-      <span class="math">&lambda; = &minus;p</span> with no extra solve, and for pipe
-      <span class="math">e</span> between junctions <span class="math">i</span> and <span class="math">j</span>:</p>
+    <p style="margin:0">Junction 1 is where the flow enters, and the inflow is a unit flow
+      (<span class="math">q</span> = 1 at junction 1, 0 elsewhere). So the selector for
+      <span class="math">p<sub>1</sub></span> is the load itself: <span class="math">c = q</span>.
+      Our <span class="math">A</span> is symmetric, so <span class="math">A<sup>T</sup> &lambda; = &minus;q</span>
+      is the state equation with a minus sign, and its answer is already known:
+      <span class="math">&lambda; = &minus;p</span>. (The page still runs that solve and counts it,
+      because in general the adjoint method needs it.) For pipe <span class="math">e</span> between
+      junctions <span class="math">i</span> and <span class="math">j</span>:</p>
     <span class="eq math" style="text-align:center">dp<sub>1</sub>/dx<sub>e</sub> = &minus;p<sup>T</sup> A<sub>e</sub> p = &minus;(p<sub>i</sub> &minus; p<sub>j</sub>)<sup>2</sup> &le; 0</span>
-    <p style="margin:0">Minus a squared pressure drop: widening any pipe lowers the inlet pressure
-      (or leaves it unchanged if no water flows through that pipe).
-      Other junctions have no such rule. Widening e1 (1&ndash;2), for example, pushes more water
-      towards junction 2 and <i>raises</i> <span class="math">p<sub>2</sub></span>. Try it: tick
-      e1 and p2.</p>
+    <p style="margin:0">Minus a squared pressure drop: widening any pipe (raising its
+      <span class="math">x<sub>e</sub></span>) lowers the inlet pressure, or leaves it unchanged if no
+      water flows through that pipe. Other junctions have no such rule. At the starting conductances,
+      widening e1 (1&ndash;2) pushes more water towards junction 2 and <i>raises</i>
+      <span class="math">p<sub>2</sub></span>. Try it: tick e1 and p2.</p>
   </section>
 
   <section class="card">
@@ -298,6 +325,7 @@
       <pre id="amat"></pre>
     </details>
   </section>
+  <div class="mini" id="mini" aria-hidden="true"></div>
 </main>
 
 <script>
@@ -323,8 +351,10 @@ FREE.forEach((id, k) => { IDX[id] = k; });
 const n = FREE.length;
 const q = FREE.map(id => (id === 1 ? 1 : 0));                     // unit inflow at junction 1
 
-const X_MIN = 0.1, X_MAX = 3, X_DEFAULT = 1;
-const x = PIPES.map(() => X_DEFAULT);
+const X_MIN = 0.1, X_MAX = 3;
+// Uneven starting conductances: every pipe carries flow, so no derivative is zero.
+const X_START = [0.9, 0.8, 0.4, 0.5, 1.8, 0.6, 0.8, 0.6];
+const x = X_START.slice();
 
 // ---- What the reader has chosen (defaults: 3 design variables, 1 response) ----
 const design = new Set([0, 3, 6]);   // pipe indices e1, e4, e7
@@ -468,7 +498,9 @@ function buildSvg() {
       title.textContent = "Outlet: p is fixed at 0, so it cannot be a response";
     }
     ringEls[nd.id]._hit = hit;
-    pLabelEls[nd.id] = el("text", { class: "node-p", x: nd.x, y: nd.y + (nd.y < 160 ? -30 : 42) }, g);
+    const lab = el("text", { class: "node-p", x: nd.x, y: nd.y + (nd.y < 160 ? -30 : 42) }, g);
+    el("tspan", { class: "pfx" }, lab).textContent = "p = ";
+    pLabelEls[nd.id] = el("tspan", {}, lab);
   });
 }
 
@@ -503,8 +535,7 @@ function buildControls() {
   });
 
   document.getElementById("reset").addEventListener("click", () => {
-    x.fill(X_DEFAULT);
-    PIPES.forEach((_, e) => { document.getElementById("x" + e).value = X_DEFAULT; });
+    X_START.forEach((v, e) => { x[e] = v; document.getElementById("x" + e).value = v; });
     update();
   });
 }
@@ -549,7 +580,7 @@ function update() {
     const t = pMax > 0 ? P[nd.id] / pMax : 0;
     nodeEls[nd.id].setAttribute("fill", colour(t));
     idEls[nd.id].setAttribute("fill", t > 0.55 ? "#fff" : "#1f2328");
-    pLabelEls[nd.id].textContent = "p = " + P[nd.id].toFixed(3);
+    pLabelEls[nd.id].textContent = P[nd.id].toFixed(3);
     const on = resp.has(nd.id);
     ringEls[nd.id].classList.toggle("on", on);
     if (nd.id !== OUTLET) {
@@ -563,6 +594,8 @@ function update() {
   const nDir = dir.solves, nAdj = adj.solves;
   document.getElementById("nDirect").textContent = nDir;
   document.getElementById("nAdjoint").textContent = nAdj;
+  document.getElementById("wDirect").textContent = nDir === 1 ? "solve" : "solves";
+  document.getElementById("wAdjoint").textContent = nAdj === 1 ? "solve" : "solves";
   const bD = document.getElementById("boxDirect"), bA = document.getElementById("boxAdjoint");
   bD.className = "count"; bA.className = "count";
   const verdict = document.getElementById("verdict");
@@ -582,6 +615,12 @@ function update() {
     verdict.innerHTML = `As many design variables as responses (${D.length}), so it is a <b>tie</b>: both need ${plural(nDir, "solve")}.`;
   }
 
+  // mini count bar (narrow screens only)
+  const winner = (D.length === 0 || R.length === 0) ? "" :
+    nDir < nAdj ? "direct cheaper" : nAdj < nDir ? "adjoint cheaper" : "tie";
+  document.getElementById("mini").innerHTML =
+    `Direct <b>${nDir}</b> &middot; Adjoint <b>${nAdj}</b>` + (winner ? ` &rarr; <b class="win">${winner}</b>` : " &middot; pick a pipe and a junction");
+
   // 5. sensitivity table and agreement
   const table = document.getElementById("sens");
   const agree = document.getElementById("agree");
@@ -590,10 +629,10 @@ function update() {
     agree.hidden = true;
   } else {
     let maxDiff = 0, maxAbs = 0;
-    let html = `<thead><tr><th>design variable</th>${R.map(k => `<th>dp<sub>${k}</sub>/dx<sub>e</sub></th>`).join("")}</tr></thead><tbody>`;
+    let html = `<thead><tr><th>design variable (pipe)</th>${R.map(k => `<th>dp<sub>${k}</sub>/dx<sub>e</sub></th>`).join("")}</tr></thead><tbody>`;
     for (const e of D) {
       const [i, j] = PIPES[e];
-      html += `<tr><td>x<sub>${e + 1}</sub> <small style="color:var(--muted)">(${i}&ndash;${j})</small></td>`;
+      html += `<tr><td>x<sub>${e + 1}</sub> &middot; e${e + 1} <small style="color:var(--muted)">(${i}&ndash;${j})</small></td>`;
       for (const k of R) {
         const a = dir.S[e][k], b = adj.S[e][k];
         maxDiff = Math.max(maxDiff, Math.abs(a - b));
@@ -668,7 +707,7 @@ function fdCheck() {
     }
   }
   res.className = maxDiff < 1e-6 ? "ok" : "";
-  res.innerHTML = `Central differences (h = 10<sup>&minus;6</sup>) ${maxDiff < 1e-6 ? "agree" : "differ"}: largest difference ${maxDiff.toExponential(1)}. They needed ${solves} solves (2 per design variable) and are only approximate.`;
+  res.innerHTML = `Central differences (h = 10<sup>&minus;6</sup>) ${maxDiff < 1e-6 ? "agree" : "differ"}: largest difference ${maxDiff.toExponential(1)}. They needed ${solves} solves (2 per design variable) and are only approximate; for the exact values, direct needs ${D.length} and the adjoint ${R.length}.`;
 }
 document.getElementById("fdBtn").addEventListener("click", fdCheck);
 

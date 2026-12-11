@@ -32,3 +32,13 @@ All prompts we gave the AI tool while making this page, word for word and in ord
 ## Prompt 4
 
 > Add the explanation, keeping it short enough to read in two minutes: a one-line summary of the idea at the top; a section "Why the counts are what they are" deriving the direct and adjoint equations in three steps (rows versus columns of the table); three preset buttons (many design variables and one response, two design variables and every pressure, a tie); a button that checks the table against central finite differences; and a note explaining why, when the response is p1 (where the flow enters), every sensitivity is negative (c = q so lambda = -p and the derivative is minus a squared pressure drop), while other junctions can give positive values. Commit and push.
+
+## Prompt 5
+
+> Check the page before we trust it. Recompute the pressures and the full Jacobian independently (for example in Python with numpy) for the default conductances and compare every number shown on the page. Then test every interaction in a headless browser: each preset, the finite-difference check, ticking and unticking pipes and junctions, the sliders. Report every discrepancy, wrong statement or confusing text you find, but do not fix anything yet: list the problems first.
+
+*(This step produced a list of 13 problems and changed no files, so it has no commit of its own.)*
+
+## Prompt 6
+
+> Solve all the problems.

@@ -17,6 +17,8 @@
     --good: #2e7d4f;
     --good-bg: #e8f4ec;
     --card: #ffffff;
+    --pos: #1c62a8;
+    --neg: #b3261e;
   }
   * { box-sizing: border-box; }
   body {
@@ -113,7 +115,19 @@
   th { color: var(--muted); font-weight: 500; }
   .sens td, .sens th { text-align: right; }
   .sens td:first-child, .sens th:first-child { text-align: left; }
-  .sens .adj { display: block; color: var(--muted); font-size: 12px; }
+  .sens .adj { display: none; color: var(--muted); font-size: 12px; }
+  .sens.both .adj { display: block; }
+  .sens .lab { display: none; font-size: 11px; font-weight: 400; color: var(--muted); margin-right: 4px; }
+  .sens.both .lab { display: inline; }
+  .sens td.pos .dv { color: var(--pos); font-weight: 600; }
+  .sens td.neg .dv { color: var(--neg); }
+  .sign-key { font-weight: 600; }
+  .table-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: center; margin-top: 10px; }
+  .table-tools .note { margin: 0; }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .toggle input { accent-color: var(--ink); }
+  .shared { font-size: 14px; color: var(--muted); margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+  .shared b { color: var(--ink); }
   .table-wrap { overflow-x: auto; }
   td.bar-cell { width: 55%; }
   .bar { height: 10px; border-radius: 3px; background: var(--pipe-dark); opacity: .75; }
@@ -140,7 +154,7 @@
   .tag-col { font-size: 12px; font-weight: 600; color: var(--resp); }
   .mini { display: none; }
   @media (max-width: 560px) {
-    main { padding: 20px 12px 80px; }
+    main { padding: 20px 12px 48px; }
     .card { padding: 14px 12px; }
     .pipe-label { font-size: 22px; }
     .node-id { font-size: 20px; }
@@ -151,10 +165,11 @@
     .node-hit { r: 30px; }
     .ring { r: 27px; }
     .pipe-hit { stroke-width: 40; }
-    .mini {
-      display: block; position: sticky; bottom: 0; z-index: 5;
-      margin: 0 -12px; padding: 10px 14px; font-size: 14px;
-      background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgba(0,0,0,.06);
+    /* compact count bar: only while the count boxes are off screen */
+    .mini.show {
+      display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+      padding: 5px 12px; font-size: 13px; line-height: 1.4; text-align: center;
+      background: rgba(255,255,255,.96); border-top: 1px solid var(--line);
     }
     .mini b.win { color: var(--good); }
   }
@@ -230,6 +245,7 @@
         <span class="badge" id="badgeDirect"></span>
         <h3>Direct differentiation</h3>
         <div class="num"><span id="nDirect">0</span><small id="wDirect">solves</small></div>
+        <p class="shared" id="sDirect"></p>
         <p class="rule">one per <b style="color:var(--design)">design variable</b>:
           <span class="math">A &middot; dp/dx<sub>e</sub> = &minus;A<sub>e</sub> p</span>.
           Each solve fills one <b>row</b> of the table.</p>
@@ -238,6 +254,7 @@
         <span class="badge" id="badgeAdjoint"></span>
         <h3>Adjoint method</h3>
         <div class="num"><span id="nAdjoint">0</span><small id="wAdjoint">solves</small></div>
+        <p class="shared" id="sAdjoint"></p>
         <p class="rule">one per <b style="color:var(--resp)">response</b>:
           <span class="math">A<sup>T</sup> &lambda; = &minus;c</span>, then
           <span class="math">dp<sub>k</sub>/dx<sub>e</sub> = &lambda;<sup>T</sup> A<sub>e</sub> p</span>.
@@ -245,16 +262,22 @@
       </div>
     </div>
     <p class="verdict" id="verdict" aria-live="polite"></p>
-    <p class="note">These are the solves each method actually ran for the current choice.
-      Both methods also need the one solve for <span class="math">p</span> itself, so that one is
-      not counted. <span class="math">c</span> picks out the response:
+    <p class="note">The big number is the solves each method ran itself for the current choice.
+      Both also need the one analysis solve for <span class="math">p</span>, shown as
+      &ldquo;+1 shared&rdquo;, so the totals are 1 + design variables and 1 + responses. The shared
+      solve is the same for both, so it never changes which one is cheaper.
+      <span class="math">c</span> picks out the response:
       <span class="math">p<sub>k</sub> = c<sup>T</sup> p</span>.</p>
   </section>
 
   <section class="card">
     <h2>Sensitivities <span class="math">dp<sub>k</sub>/dx<sub>e</sub></span></h2>
     <div class="table-wrap"><table class="sens" id="sens"></table></div>
-    <p class="note">Each cell shows the direct result, with the adjoint result underneath in grey.</p>
+    <div class="table-tools">
+      <p class="note"><span class="sign-key" style="color:var(--pos)">Positive</span> values in blue,
+        <span class="sign-key" style="color:var(--neg)">negative</span> in red.</p>
+      <label class="toggle"><input type="checkbox" id="bothToggle"> Show both methods in each cell</label>
+    </div>
     <p class="agree" id="agree" hidden></p>
     <div class="fd-row">
       <button type="button" id="fdBtn">Check against finite differences</button>
@@ -305,7 +328,9 @@
       <span class="math">x<sub>e</sub></span>) lowers the inlet pressure, or leaves it unchanged if no
       water flows through that pipe. Other junctions have no such rule. At the starting conductances,
       widening e1 (1&ndash;2) pushes more water towards junction 2 and <i>raises</i>
-      <span class="math">p<sub>2</sub></span>. Try it: tick e1 and p2.</p>
+      <span class="math">p<sub>2</sub></span>.</p>
+    <button type="button" id="showE1P2">Show me: select e1 and p2</button>
+    <span class="note" style="margin-left:8px">(also resets the conductances to their starting values)</span>
   </section>
 
   <section class="card">
@@ -548,6 +573,7 @@ function colour(t) {
 }
 
 const fmtS = v => (Math.abs(v) < 5e-13 ? 0 : v).toFixed(4);
+const fmtSigned = v => { const t = fmtS(v); return t === "0.0000" || t.startsWith("-") ? t.replace("-", "\u2212") : "+" + t; };
 
 function update() {
   // 1. state: shared solve for p
@@ -596,6 +622,8 @@ function update() {
   document.getElementById("nAdjoint").textContent = nAdj;
   document.getElementById("wDirect").textContent = nDir === 1 ? "solve" : "solves";
   document.getElementById("wAdjoint").textContent = nAdj === 1 ? "solve" : "solves";
+  document.getElementById("sDirect").innerHTML = `+1 shared (for <i>p</i>), <b>${1 + nDir} in total</b>`;
+  document.getElementById("sAdjoint").innerHTML = `+1 shared (for <i>p</i>), <b>${1 + nAdj} in total</b>`;
   const bD = document.getElementById("boxDirect"), bA = document.getElementById("boxAdjoint");
   bD.className = "count"; bA.className = "count";
   const verdict = document.getElementById("verdict");
@@ -604,15 +632,15 @@ function update() {
     verdict.textContent = "Pick at least one design variable (a pipe) and one response (a junction).";
   } else if (nDir < nAdj) {
     bD.classList.add("win"); document.getElementById("badgeDirect").textContent = "cheaper";
-    verdict.innerHTML = `${plural(D.length, "design variable")} &lt; ${plural(R.length, "response")}, so <b>direct</b> wins: ${plural(nDir, "solve")} instead of ${nAdj}.`;
+    verdict.innerHTML = `${plural(D.length, "design variable")} &lt; ${plural(R.length, "response")}, so <b>direct</b> wins: 1 + ${nDir} = ${1 + nDir} solves instead of 1 + ${nAdj} = ${1 + nAdj}.`;
   } else if (nAdj < nDir) {
     bA.classList.add("win"); document.getElementById("badgeAdjoint").textContent = "cheaper";
-    verdict.innerHTML = `${plural(R.length, "response")} &lt; ${plural(D.length, "design variable")}, so the <b>adjoint</b> wins: ${plural(nAdj, "solve")} instead of ${nDir}.`;
+    verdict.innerHTML = `${plural(R.length, "response")} &lt; ${plural(D.length, "design variable")}, so the <b>adjoint</b> wins: 1 + ${nAdj} = ${1 + nAdj} solves instead of 1 + ${nDir} = ${1 + nDir}.`;
   } else {
     bD.classList.add("tie"); bA.classList.add("tie");
     document.getElementById("badgeDirect").textContent = "tie";
     document.getElementById("badgeAdjoint").textContent = "tie";
-    verdict.innerHTML = `As many design variables as responses (${D.length}), so it is a <b>tie</b>: both need ${plural(nDir, "solve")}.`;
+    verdict.innerHTML = `As many design variables as responses (${D.length}), so it is a <b>tie</b>: both need 1 + ${nDir} = ${1 + nDir} solves.`;
   }
 
   // mini count bar (narrow screens only)
@@ -637,7 +665,8 @@ function update() {
         const a = dir.S[e][k], b = adj.S[e][k];
         maxDiff = Math.max(maxDiff, Math.abs(a - b));
         maxAbs = Math.max(maxAbs, Math.abs(a));
-        html += `<td>${fmtS(a)}<span class="adj">${fmtS(b)}</span></td>`;
+        const sign = fmtS(a) === "0.0000" ? "zero" : a > 0 ? "pos" : "neg";
+        html += `<td class="${sign}"><span class="dv"><span class="lab">direct</span>${fmtSigned(a)}</span><span class="adj"><span class="lab">adjoint</span>${fmtSigned(b)}</span></td>`;
       }
       html += "</tr>";
     }
@@ -707,9 +736,28 @@ function fdCheck() {
     }
   }
   res.className = maxDiff < 1e-6 ? "ok" : "";
-  res.innerHTML = `Central differences (h = 10<sup>&minus;6</sup>) ${maxDiff < 1e-6 ? "agree" : "differ"}: largest difference ${maxDiff.toExponential(1)}. They needed ${solves} solves (2 per design variable) and are only approximate; for the exact values, direct needs ${D.length} and the adjoint ${R.length}.`;
+  res.innerHTML = `Central differences (h = 10<sup>&minus;6</sup>) ${maxDiff < 1e-6 ? "agree" : "differ"}: largest difference ${maxDiff.toExponential(1)}. They needed ${solves} solves (2 per design variable) and are only approximate; for the exact values, direct needs 1 + ${D.length} and the adjoint 1 + ${R.length}.`;
 }
 document.getElementById("fdBtn").addEventListener("click", fdCheck);
+
+document.getElementById("bothToggle").addEventListener("change", ev => {
+  document.getElementById("sens").classList.toggle("both", ev.target.checked);
+});
+
+document.getElementById("showE1P2").addEventListener("click", () => {
+  X_START.forEach((v, e) => { x[e] = v; document.getElementById("x" + e).value = v; });
+  design.clear(); design.add(0);
+  resp.clear(); resp.add(2);
+  update();
+  document.getElementById("sens").scrollIntoView({ behavior: "smooth", block: "center" });
+});
+
+// Phone count bar: visible only while the count boxes are off screen.
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(entries => {
+    document.getElementById("mini").classList.toggle("show", !entries[0].isIntersecting);
+  }).observe(document.getElementById("countsCard"));
+}
 
 buildSvg();
 buildControls();

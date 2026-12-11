@@ -42,3 +42,13 @@ All prompts we gave the AI tool while making this page, word for word and in ord
 ## Prompt 6
 
 > Solve all the problems.
+
+## Prompt 7
+
+> We reviewed the published page and want a few clarity improvements (no change to the maths):
+> 1. In the sensitivity table, show positive values in a different colour from negative ones, so the sign discussion in "Why is dp1/dx_e never positive?" is visible at a glance.
+> 2. Show each derivative only once per cell instead of the direct and adjoint values stacked; the green agreement box already says they match. Add a small toggle to show both methods if the reader wants.
+> 3. In the two solve-count boxes, also show the shared analysis solve, for example "1 solve (+1 shared for p)", so the totals match the way the course counts (1 + responses or 1 + design variables).
+> 4. Replace "Try it: tick e1 and p2" with a button that selects e1 and p2 for the reader.
+> 5. On a phone, the sticky count bar at the bottom covers the content while scrolling; make it smaller or show it only when the count boxes are off screen.
+> Commit and push.

@@ -28,3 +28,7 @@ All prompts we gave the AI tool while making this page, word for word and in ord
 ## Prompt 3
 
 > Add the core of the page. The reader chooses which pipes are design variables (click a pipe or tick a checkbox) and which junction pressures are responses (click a junction). Compute the sensitivities dp_k/dx_e by both methods: direct (solve A dp/dx_e = -A_e p once per design variable) and adjoint (solve A^T lambda = -c once per response, then lambda^T A_e p). Count the linear solves each method actually performs and show the two counts side by side, highlighting the cheaper one (and showing a tie as a tie). Show the sensitivities in a table and state that both methods agree, with the largest difference. Commit and push.
+
+## Prompt 4
+
+> Add the explanation, keeping it short enough to read in two minutes: a one-line summary of the idea at the top; a section "Why the counts are what they are" deriving the direct and adjoint equations in three steps (rows versus columns of the table); three preset buttons (many design variables and one response, two design variables and every pressure, a tie); a button that checks the table against central finite differences; and a note explaining why, when the response is p1 (where the flow enters), every sensitivity is negative (c = q so lambda = -p and the derivative is minus a squared pressure drop), while other junctions can give positive values. Commit and push.

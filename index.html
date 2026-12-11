@@ -121,6 +121,23 @@
   .agree { margin: 12px 0 0; padding: 8px 12px; border-radius: 6px; background: var(--good-bg); color: var(--good); font-size: 14px; }
   .empty { color: var(--muted); font-style: italic; }
 
+  .summary {
+    font-size: 1.15rem; line-height: 1.45; margin: 10px 0 14px; padding: 12px 16px;
+    border-left: 4px solid var(--good); background: var(--good-bg); border-radius: 0 8px 8px 0;
+  }
+  .presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 20px; }
+  .presets span { font-size: 14px; color: var(--muted); margin-right: 2px; }
+  .presets button { margin: 0; }
+  .presets button.active { border-color: var(--ink); background: #fff; font-weight: 600; }
+  .derive { margin: 0; padding-left: 1.3em; }
+  .derive li { margin: 0 0 10px; }
+  .eq { display: block; margin: 4px 0; font-size: 1.05rem; }
+  .fd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; }
+  .fd-row button { margin: 0; }
+  #fdResult { font-size: 14px; }
+  #fdResult.ok { color: var(--good); }
+  .tag-row { font-size: 12px; font-weight: 600; color: var(--design); }
+  .tag-col { font-size: 12px; font-weight: 600; color: var(--resp); }
   details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
   pre { font-size: 13px; overflow-x: auto; margin: 10px 0 0; }
 </style>
@@ -128,6 +145,10 @@
 <body>
 <main>
   <h1>Direct or adjoint? Count first, then choose</h1>
+  <p class="summary">Direct differentiation and the adjoint method give <b>identical</b> derivatives,
+    but direct costs one linear solve per <b style="color:var(--design)">design variable</b> and the
+    adjoint one per <b style="color:var(--resp)">response</b>, so count them first, then pick the
+    smaller number.</p>
   <p class="lead">
     A small pipe network of our own: 6 junctions and 8 pipes. Water flows in at junction 1 and
     leaves at junction 6, where the pressure is fixed at <span class="math">p</span> = 0.
@@ -137,6 +158,13 @@
     pressures are <b style="color:var(--resp)">responses</b>, and see how many linear solves each
     method needs to get all the derivatives <span class="math">dp<sub>k</sub>/dx<sub>e</sub></span>.
   </p>
+
+  <div class="presets" role="group" aria-label="Presets">
+    <span>Try:</span>
+    <button type="button" data-preset="manyDesign">8 design variables, 1 response</button>
+    <button type="button" data-preset="manyResp">2 design variables, every pressure</button>
+    <button type="button" data-preset="tie">A tie (3 and 3)</button>
+  </div>
 
   <div class="grid">
     <section class="card">
@@ -180,7 +208,8 @@
         <h3>Direct differentiation</h3>
         <div class="num"><span id="nDirect">0</span><small>solves</small></div>
         <p class="rule">one per <b style="color:var(--design)">design variable</b>:
-          <span class="math">A &middot; dp/dx<sub>e</sub> = &minus;A<sub>e</sub> p</span></p>
+          <span class="math">A &middot; dp/dx<sub>e</sub> = &minus;A<sub>e</sub> p</span>.
+          Each solve fills one <b>row</b> of the table.</p>
       </div>
       <div class="count" id="boxAdjoint">
         <span class="badge" id="badgeAdjoint"></span>
@@ -188,7 +217,8 @@
         <div class="num"><span id="nAdjoint">0</span><small>solves</small></div>
         <p class="rule">one per <b style="color:var(--resp)">response</b>:
           <span class="math">A<sup>T</sup> &lambda; = &minus;c</span>, then
-          <span class="math">dp<sub>k</sub>/dx<sub>e</sub> = &lambda;<sup>T</sup> A<sub>e</sub> p</span></p>
+          <span class="math">dp<sub>k</sub>/dx<sub>e</sub> = &lambda;<sup>T</sup> A<sub>e</sub> p</span>.
+          Each solve fills one <b>column</b>.</p>
       </div>
     </div>
     <p class="verdict" id="verdict"></p>
@@ -203,6 +233,52 @@
     <div class="table-wrap"><table class="sens" id="sens"></table></div>
     <p class="note">Each cell shows the direct result, with the adjoint result underneath in grey.</p>
     <p class="agree" id="agree" hidden></p>
+    <div class="fd-row">
+      <button type="button" id="fdBtn">Check against finite differences</button>
+      <span id="fdResult" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Why the counts are what they are</h2>
+    <ol class="derive">
+      <li><b>Differentiate the state equation.</b> <span class="math">q</span> does not depend on
+        <span class="math">x</span>, and <span class="math">A</span> is linear in it, so
+        <span class="math">&part;A/&part;x<sub>e</sub> = A<sub>e</sub></span>:
+        <span class="eq math">A<sub>e</sub> p + A &middot; dp/dx<sub>e</sub> = 0
+          &nbsp;&rArr;&nbsp; A &middot; dp/dx<sub>e</sub> = &minus;A<sub>e</sub> p</span>
+        <b style="color:var(--design)">Direct:</b> the right-hand side changes with
+        <span class="math">e</span>, so it needs one solve per design variable. Each solve gives
+        <span class="math">dp/dx<sub>e</sub></span> for <i>every</i> junction at once: a whole
+        <span class="tag-row">ROW</span> of the table.</li>
+      <li><b>Pick out the response.</b> With <span class="math">p<sub>k</sub> = c<sup>T</sup> p</span>
+        (<span class="math">c</span> = 1 at junction <span class="math">k</span>, 0 elsewhere):
+        <span class="eq math">dp<sub>k</sub>/dx<sub>e</sub> = &minus;c<sup>T</sup> A<sup>&minus;1</sup> A<sub>e</sub> p</span></li>
+      <li><b>Group the other way.</b> Define <span class="math">&lambda;<sup>T</sup> = &minus;c<sup>T</sup> A<sup>&minus;1</sup></span>,
+        that is:
+        <span class="eq math">A<sup>T</sup> &lambda; = &minus;c, &nbsp;&nbsp; dp<sub>k</sub>/dx<sub>e</sub> = &lambda;<sup>T</sup> A<sub>e</sub> p</span>
+        <b style="color:var(--resp)">Adjoint:</b> <span class="math">&lambda;</span> depends on the
+        response but not on <span class="math">e</span>, so it needs one solve per response. After
+        that, every design variable costs only a cheap product: a whole
+        <span class="tag-col">COLUMN</span> of the table.</li>
+    </ol>
+    <p class="note">Same expression, brackets in a different place, so the numbers are identical.
+      Only the number of solves changes.</p>
+  </section>
+
+  <section class="card">
+    <h2>Why is <span class="math">dp<sub>1</sub>/dx<sub>e</sub></span> never positive?</h2>
+    <p style="margin:0">Junction 1 is where the flow enters, so its selector is the load itself:
+      <span class="math">c = q</span>. Our <span class="math">A</span> is symmetric, so
+      <span class="math">A<sup>T</sup> &lambda; = &minus;q</span> gives
+      <span class="math">&lambda; = &minus;p</span> with no extra solve, and for pipe
+      <span class="math">e</span> between junctions <span class="math">i</span> and <span class="math">j</span>:</p>
+    <span class="eq math" style="text-align:center">dp<sub>1</sub>/dx<sub>e</sub> = &minus;p<sup>T</sup> A<sub>e</sub> p = &minus;(p<sub>i</sub> &minus; p<sub>j</sub>)<sup>2</sup> &le; 0</span>
+    <p style="margin:0">Minus a squared pressure drop: widening any pipe lowers the inlet pressure
+      (or leaves it unchanged if no water flows through that pipe).
+      Other junctions have no such rule. Widening e1 (1&ndash;2), for example, pushes more water
+      towards junction 2 and <i>raises</i> <span class="math">p<sub>2</sub></span>. Try it: tick
+      e1 and p2.</p>
   </section>
 
   <section class="card">
@@ -533,7 +609,13 @@ function update() {
       : `Both methods give the same derivatives. Largest difference between them: <b>${maxDiff.toExponential(1)}</b> (largest derivative: ${maxAbs.toFixed(4)}), which is just floating-point rounding.`;
   }
 
-  // 6. pressures table and matrix
+  // 6. presets and finite-difference result
+  document.querySelectorAll("[data-preset]").forEach(btn => {
+    btn.classList.toggle("active", samePreset(PRESETS[btn.dataset.preset]));
+  });
+  document.getElementById("fdResult").textContent = "";
+
+  // 7. pressures table and matrix
   document.getElementById("ptable").innerHTML = NODES.map(nd => `
     <tr><td>${nd.id}${nd.id === OUTLET ? " (outlet)" : ""}</td>
         <td>${P[nd.id].toFixed(4)}</td>
@@ -544,6 +626,51 @@ function update() {
     "        " + FREE.map(id => ("p" + id).padStart(7)).join("") + "\n" +
     A.map((row, r) => ("row " + FREE[r]).padEnd(8) + row.map(fmt).join("")).join("\n");
 }
+
+// ---- Presets ----
+const PRESETS = {
+  manyDesign: { design: [0, 1, 2, 3, 4, 5, 6, 7], resp: [1] },      // adjoint: 1 vs 8
+  manyResp:   { design: [1, 6],                   resp: [1, 2, 3, 4, 5] }, // direct: 2 vs 5
+  tie:        { design: [0, 4, 6],                resp: [2, 4, 5] }    // 3 vs 3
+};
+function samePreset(pr) {
+  const eq = (set, arr) => set.size === arr.length && arr.every(v => set.has(v));
+  return eq(design, pr.design) && eq(resp, pr.resp);
+}
+document.querySelectorAll("[data-preset]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const pr = PRESETS[btn.dataset.preset];
+    design.clear(); pr.design.forEach(e => design.add(e));
+    resp.clear(); pr.resp.forEach(k => resp.add(k));
+    update();
+  });
+});
+
+// ---- Central finite differences: (p(x + h e) - p(x - h e)) / 2h, 2 solves per design variable ----
+function fdCheck() {
+  const D = [...design].sort((a, b) => a - b), R = [...resp].sort((a, b) => a - b);
+  const res = document.getElementById("fdResult");
+  res.className = "";
+  if (!D.length || !R.length) { res.textContent = "Pick at least one design variable and one response first."; return; }
+  const A = assemble(x), pFree = solve(A, q);
+  const P = {}; FREE.forEach((id, k) => { P[id] = pFree[k]; }); P[OUTLET] = 0;
+  const adj = adjointMethod(A, P, D, R);
+  const h = 1e-6;
+  let maxDiff = 0, solves = 0;
+  for (const e of D) {
+    const xp = x.slice(), xm = x.slice();
+    xp[e] += h; xm[e] -= h;
+    const pp = solve(assemble(xp), q); solves++;
+    const pm = solve(assemble(xm), q); solves++;
+    for (const k of R) {
+      const fd = (pp[IDX[k]] - pm[IDX[k]]) / (2 * h);
+      maxDiff = Math.max(maxDiff, Math.abs(fd - adj.S[e][k]));
+    }
+  }
+  res.className = maxDiff < 1e-6 ? "ok" : "";
+  res.innerHTML = `Central differences (h = 10<sup>&minus;6</sup>) ${maxDiff < 1e-6 ? "agree" : "differ"}: largest difference ${maxDiff.toExponential(1)}. They needed ${solves} solves (2 per design variable) and are only approximate.`;
+}
+document.getElementById("fdBtn").addEventListener("click", fdCheck);
 
 buildSvg();
 buildControls();

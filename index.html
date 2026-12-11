@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direct or adjoint? Count first, then choose</title>
+<style>
+  :root {
+    --bg: #fbfaf7;
+    --ink: #1f2328;
+    --muted: #5f6670;
+    --line: #d9d6cf;
+    --pipe: #2f6f8f;
+    --accent: #c2571a;
+    --card: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 28px; max-width: 60ch; }
+  h2 { font-size: 1.2rem; margin: 0 0 10px; }
+  .math { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-style: italic; white-space: nowrap; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+  }
+  .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+
+  svg { width: 100%; height: auto; display: block; }
+  .pipe { stroke: var(--pipe); stroke-linecap: round; transition: stroke-width 80ms linear; }
+  .pipe-label { font-size: 13px; fill: var(--muted); }
+  .node { stroke: var(--ink); stroke-width: 1.5; }
+  .node-id { font-size: 14px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .node-p { font-size: 13px; text-anchor: middle; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .flow-arrow { stroke: var(--accent); stroke-width: 2.5; fill: none; }
+  .flow-text { font-size: 13px; fill: var(--accent); }
+
+  .sliders { display: grid; grid-template-columns: auto 1fr 3.2em; gap: 6px 12px; align-items: center; }
+  .sliders label { font-size: 14px; white-space: nowrap; }
+  .sliders label small { color: var(--muted); }
+  .sliders output { font-variant-numeric: tabular-nums; text-align: right; font-size: 14px; }
+  input[type=range] { width: 100%; accent-color: var(--pipe); }
+  button {
+    margin-top: 12px; font: inherit; font-size: 14px;
+    padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--bg); cursor: pointer;
+  }
+  button:hover { border-color: var(--muted); }
+
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--line); font-size: 14px; }
+  th { color: var(--muted); font-weight: 500; }
+  td.bar-cell { width: 55%; }
+  .bar { height: 10px; border-radius: 3px; background: var(--pipe); opacity: .75; }
+  .note { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+
+  details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  pre { font-size: 13px; overflow-x: auto; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Direct or adjoint? Count first, then choose</h1>
+  <p class="lead">
+    A small pipe network of our own: 6 junctions and 8 pipes. Water flows in at junction 1 and
+    leaves at junction 6, where the pressure is fixed at <span class="math">p</span> = 0.
+    Each pipe <span class="math">e</span> has a conductance <span class="math">x<sub>e</sub></span>,
+    which is our design variable. Move a slider, and the pressures come from solving
+    <span class="math">A(x) p = q</span>.
+  </p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>The network</h2>
+      <svg id="net" viewBox="0 0 620 320" role="img"
+           aria-label="Pipe network with 6 junctions and 8 pipes; pipe thickness shows conductance">
+        <g id="pipes"></g>
+        <g id="nodes"></g>
+        <!-- inflow at junction 1 -->
+        <path class="flow-arrow" d="M 8 160 L 44 160 M 36 153 L 44 160 L 36 167"/>
+        <text class="flow-text" x="6" y="148">q = 1</text>
+        <!-- outlet at junction 6 -->
+        <path class="flow-arrow" d="M 578 160 L 612 160 M 604 153 L 612 160 L 604 167"/>
+        <text class="flow-text" x="574" y="148">out</text>
+      </svg>
+      <p class="note">Thicker pipe = larger conductance <span class="math">x<sub>e</sub></span>.
+        Junction colour and the number next to it show the pressure (darker = higher).</p>
+    </section>
+
+    <section class="card">
+      <h2>Pipe conductances <span class="math">x<sub>e</sub></span></h2>
+      <div class="sliders" id="sliders"></div>
+      <button id="reset" type="button">Reset all to 1</button>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Pressures <span class="math">p</span></h2>
+    <table>
+      <thead><tr><th>Junction</th><th>Pressure</th><th></th></tr></thead>
+      <tbody id="ptable"></tbody>
+    </table>
+    <p class="note">
+      Junction 6 is the outlet, so its pressure is fixed and it is removed from the system.
+      That leaves 5 unknowns: <span class="math">A(x)</span> is 5 &times; 5 and
+      <span class="math">q</span> = (1, 0, 0, 0, 0).
+    </p>
+    <details>
+      <summary>Show the assembled matrix <span class="math">A(x) = &Sigma;<sub>e</sub> x<sub>e</sub> A<sub>e</sub></span></summary>
+      <pre id="amat"></pre>
+    </details>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+// ---- Our network: junction positions (SVG units) and pipes [from, to] ----
+const NODES = [
+  { id: 1, x: 70,  y: 160 },
+  { id: 2, x: 230, y: 60  },
+  { id: 3, x: 230, y: 260 },
+  { id: 4, x: 400, y: 60  },
+  { id: 5, x: 400, y: 260 },
+  { id: 6, x: 555, y: 160 }
+];
+const PIPES = [
+  [1, 2], [1, 3], [2, 3], [2, 4],
+  [3, 5], [4, 5], [4, 6], [5, 6]
+];
+const OUTLET = 6;                       // p = 0 here
+const N = NODES.length;                 // 6 junctions
+const FREE = NODES.map(n => n.id).filter(id => id !== OUTLET);   // unknown pressures
+const q = FREE.map(id => (id === 1 ? 1 : 0));                    // unit inflow at junction 1
+
+const X_MIN = 0.1, X_MAX = 3, X_DEFAULT = 1;
+const x = PIPES.map(() => X_DEFAULT);
+
+// ---- Assembly: A(x) = sum_e x_e * A_e, with A_e the 2x2 pipe pattern [1 -1; -1 1] ----
+function assemble(x) {
+  const idx = {};                       // junction id -> row in the reduced system
+  FREE.forEach((id, k) => { idx[id] = k; });
+  const n = FREE.length;
+  const A = Array.from({ length: n }, () => new Array(n).fill(0));
+  PIPES.forEach(([i, j], e) => {
+    const a = idx[i], b = idx[j];       // undefined if the end is the outlet
+    if (a !== undefined) A[a][a] += x[e];
+    if (b !== undefined) A[b][b] += x[e];
+    if (a !== undefined && b !== undefined) {
+      A[a][b] -= x[e];
+      A[b][a] -= x[e];
+    }
+  });
+  return A;
+}
+
+// ---- Linear solve: Gaussian elimination with partial pivoting ----
+function solve(A, b) {
+  const n = b.length;
+  const M = A.map((row, i) => [...row, b[i]]);
+  for (let k = 0; k < n; k++) {
+    let piv = k;
+    for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[piv][k])) piv = i;
+    [M[k], M[piv]] = [M[piv], M[k]];
+    for (let i = k + 1; i < n; i++) {
+      const f = M[i][k] / M[k][k];
+      for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j];
+    }
+  }
+  const sol = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) {
+    let s = M[i][n];
+    for (let j = i + 1; j < n; j++) s -= M[i][j] * sol[j];
+    sol[i] = s / M[i][i];
+  }
+  return sol;
+}
+
+// ---- Drawing ----
+const SVGNS = "http://www.w3.org/2000/svg";
+const pos = id => NODES.find(n => n.id === id);
+const pipeEls = [], nodeEls = {}, idEls = {}, pLabelEls = {};
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e);
+  return e;
+}
+
+function buildSvg() {
+  const gp = document.getElementById("pipes");
+  const gn = document.getElementById("nodes");
+  PIPES.forEach(([i, j], e) => {
+    const a = pos(i), b = pos(j);
+    pipeEls.push(el("line", { class: "pipe", x1: a.x, y1: a.y, x2: b.x, y2: b.y }, gp));
+    // label offset perpendicular to the pipe
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+    const ox = -dy / len * 16, oy = dx / len * 16;
+    const t = el("text", { class: "pipe-label", x: mx + ox, y: my + oy + 4, "text-anchor": "middle" }, gp);
+    t.textContent = "e" + (e + 1);
+  });
+  NODES.forEach(n => {
+    nodeEls[n.id] = el("circle", { class: "node", cx: n.x, cy: n.y, r: 17 }, gn);
+    idEls[n.id] = el("text", { class: "node-id", x: n.x, y: n.y }, gn);
+    idEls[n.id].textContent = n.id;
+    pLabelEls[n.id] = el("text", { class: "node-p", x: n.x, y: n.y + (n.y < 160 ? -26 : 36) }, gn);
+  });
+}
+
+function buildSliders() {
+  const box = document.getElementById("sliders");
+  PIPES.forEach(([i, j], e) => {
+    const lab = document.createElement("label");
+    lab.htmlFor = "x" + e;
+    lab.innerHTML = `x<sub>${e + 1}</sub> <small>(${i}&ndash;${j})</small>`;
+    const inp = document.createElement("input");
+    Object.assign(inp, { type: "range", id: "x" + e, min: X_MIN, max: X_MAX, step: 0.05, value: x[e] });
+    const out = document.createElement("output");
+    out.id = "xo" + e;
+    inp.addEventListener("input", () => { x[e] = parseFloat(inp.value); update(); });
+    box.append(lab, inp, out);
+  });
+  document.getElementById("reset").addEventListener("click", () => {
+    x.fill(X_DEFAULT);
+    PIPES.forEach((_, e) => { document.getElementById("x" + e).value = X_DEFAULT; });
+    update();
+  });
+}
+
+// light -> dark blue for low -> high pressure
+function colour(t) {
+  const c0 = [234, 243, 248], c1 = [31, 95, 128];
+  const c = c0.map((v, k) => Math.round(v + (c1[k] - v) * t));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+
+function update() {
+  const A = assemble(x);
+  const pFree = solve(A, q);
+  const p = {};
+  FREE.forEach((id, k) => { p[id] = pFree[k]; });
+  p[OUTLET] = 0;
+  const pMax = Math.max(...Object.values(p));
+
+  PIPES.forEach((_, e) => {
+    pipeEls[e].setAttribute("stroke-width", (2 + 5 * x[e]).toFixed(1));
+    document.getElementById("xo" + e).textContent = x[e].toFixed(2);
+  });
+  NODES.forEach(n => {
+    const t = pMax > 0 ? p[n.id] / pMax : 0;
+    nodeEls[n.id].setAttribute("fill", colour(t));
+    idEls[n.id].setAttribute("fill", t > 0.55 ? "#fff" : "#1f2328");
+    pLabelEls[n.id].textContent = "p = " + p[n.id].toFixed(3);
+  });
+
+  document.getElementById("ptable").innerHTML = NODES.map(n => `
+    <tr><td>${n.id}${n.id === OUTLET ? " (outlet)" : ""}</td>
+        <td>${p[n.id].toFixed(4)}</td>
+        <td class="bar-cell"><div class="bar" style="width:${(pMax > 0 ? 100 * p[n.id] / pMax : 0).toFixed(1)}%"></div></td></tr>`
+  ).join("");
+
+  const fmt = v => (v === 0 ? "0" : v.toFixed(2)).padStart(7);
+  document.getElementById("amat").textContent =
+    "        " + FREE.map(id => ("p" + id).padStart(7)).join("") + "\n" +
+    A.map((row, r) => ("row " + FREE[r]).padEnd(8) + row.map(fmt).join("")).join("\n");
+}
+
+buildSvg();
+buildSliders();
+update();
+</script>
+</body>
+</html>

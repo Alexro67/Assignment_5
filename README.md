@@ -16,10 +16,11 @@ So: count first, then choose. The page aims to get this across to a classmate wh
 The page will be published with GitHub Pages at:
 <https://alexro67.github.io/Assignment_5/>
 
-*(Not built yet. This link will work once the page is added.)*
+Everything is in one file, `index.html`: plain HTML, CSS and JavaScript with no libraries, so it opens in any browser with nothing to install. You can also open it locally by double-clicking the file.
 
 ## Repository contents
 
+- `index.html` - the page
 - `README.md` - this file
 - `prompts.md` - every prompt we gave the AI tool, word for word, in order
 - `.gitignore` - keeps the `course/` folder (course material) out of the repository

@@ -20,3 +20,7 @@ All prompts we gave the AI tool while making this page, word for word and in ord
 > - A README.md saying what the page explains, with the link to it.
 >
 > For this first step, only set up the repository: .gitignore, a short README.md skeleton and prompts.md with this prompt. Commit and push. Do not build the page yet.
+
+## Prompt 2
+
+> Now build the first version of the page as a single index.html with plain HTML, CSS and JavaScript (no libraries). Use our own small pipe network: 6 junctions and 8 pipes, a unit flow entering at junction 1, junction 6 as the outlet with p = 0. Draw it as an SVG where pipe thickness shows its conductance x_e, and add one slider per pipe. Every time a slider moves, solve A(x) p = q (A(x) = sum of x_e times the matrix of pipe e) and show the pressure at each junction. Commit and push.

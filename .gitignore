@@ -1,0 +1,10 @@
+# Course material (slides, PDFs, figures, MATLAB code, assignment answers)
+# must never be committed. Keep any local copies in this folder.
+course/
+
+# Editor and OS clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*~

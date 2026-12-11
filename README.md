@@ -1,0 +1,27 @@
+# Direct or adjoint? Count first, then choose
+
+A one-page explainer for the Engineering Optimisation course, written by Alex Rodriguez and Oriol Arbonies.
+
+## What the page explains
+
+For a system governed by a linear equation **A(x) p = q**, the sensitivities of the responses with respect to the design variables can be computed with **direct differentiation** or with the **adjoint method**. Both give identical derivatives. What differs is the cost:
+
+- direct differentiation needs one extra linear solve per **design variable**;
+- the adjoint method needs one extra linear solve per **response**.
+
+So: count first, then choose. The page aims to get this across to a classmate who missed the lecture in about two minutes, using our own example network.
+
+## Link
+
+The page will be published with GitHub Pages at:
+<https://alexro67.github.io/Assignment_5/>
+
+*(Not built yet. This link will work once the page is added.)*
+
+## Repository contents
+
+- `README.md` - this file
+- `prompts.md` - every prompt we gave the AI tool, word for word, in order
+- `.gitignore` - keeps the `course/` folder (course material) out of the repository
+
+No course material (slides, PDFs, figures, MATLAB code or assignment answers) is included.
